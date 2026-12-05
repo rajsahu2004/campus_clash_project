@@ -1,0 +1,13 @@
+Title,Article,Timestamp,url,Topic
+Example article 0,...,2026-12-04T09:00:00Z,https://example.com/0,"{""id"": ""0"", ""label"": ""AI triage in WA healthcare"", ""keywords"": [""triage"", ""hospital"", ""nurses"", ""emergency"", ""clinic"", ""patients""]}"
+Example article 1,...,2026-12-04T09:00:00Z,https://example.com/1,"{""id"": ""1"", ""label"": ""AI medical imaging and radiology"", ""keywords"": [""radiology"", ""imaging"", ""radiologists"", ""scans"", ""x-rays"", ""screening""]}"
+Example article 2,...,2026-12-04T09:00:00Z,https://example.com/2,"{""id"": ""2"", ""label"": ""Autonomous haulage in the Pilbara"", ""keywords"": [""autonomous"", ""haulage"", ""trucks"", ""mining"", ""fifo"", ""mine""]}"
+Example article 3,...,2026-12-04T09:00:00Z,https://example.com/3,"{""id"": ""3"", ""label"": ""AI coding assistants and tech jobs"", ""keywords"": [""copilot"", ""developer"", ""software"", ""coding"", ""engineers""]}"
+Example article 4,...,2026-12-04T09:00:00Z,https://example.com/4,"{""id"": ""4"", ""label"": ""Generative AI in universities"", ""keywords"": [""university"", ""universities"", ""students"", ""chatgpt"", ""essays"", ""exams"", ""lecturers""]}"
+Example article 5,...,2026-12-04T09:00:00Z,https://example.com/5,"{""id"": ""5"", ""label"": ""AI data centres energy and water"", ""keywords"": [""data centre"", ""data centres"", ""water"", ""grid"", ""electricity"", ""renewables""]}"
+Example article 6,...,2026-12-04T09:00:00Z,https://example.com/6,"{""id"": ""6"", ""label"": ""AI privacy and facial recognition"", ""keywords"": [""privacy"", ""facial recognition"", ""cameras"", ""cctv"", ""surveillance"", ""consent""]}"
+Example article 7,...,2026-12-04T09:00:00Z,https://example.com/7,"{""id"": ""7"", ""label"": ""AI call centres and service jobs"", ""keywords"": [""call centre"", ""contact centres"", ""customer"", ""voice agent"", ""chatbots""]}"
+Example article 8,...,2026-12-04T09:00:00Z,https://example.com/8,"{""id"": ""8"", ""label"": ""AI in schools and education policy"", ""keywords"": [""schools"", ""teachers"", ""homework"", ""curriculum"", ""classrooms""]}"
+Example article 9,...,2026-12-04T09:00:00Z,https://example.com/9,"{""id"": ""9"", ""label"": ""State AI policy and regulation"", ""keywords"": [""policy"", ""regulation"", ""procurement"", ""register"", ""state government""]}"
+Unassigned,...,2026-12-04T09:00:00Z,https://example.com/x,"{""id"": -1, ""label"": ""outlier""}"
+Waiting,...,2026-12-04T09:00:00Z,https://example.com/y,
