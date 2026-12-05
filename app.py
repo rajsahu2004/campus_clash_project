@@ -1,0 +1,91 @@
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+
+st.set_page_config(page_title="SignalWA | AITAI Public Voice Radar", layout="wide")
+
+# --- SIDEBAR: TRUST, PRIVACY & FILTERS ---
+with st.sidebar:
+    st.title("🛡️ SignalWA Controls")
+    trust_filter = st.toggle("Enable Verified Human Filter", value=True, help="Filters bots, duplicate campaigns, and coordinated spikes")
+    region = st.selectbox("WA Region Focus", ["All Western Australia", "Perth Metro", "Pilbara & Kimberley", "South West"])
+    
+    st.divider()
+    st.caption("🔒 **Privacy & Compliance Active**")
+    st.info("PII Scrubbing (NER) enabled. Usernames & identifiers stripped per Australian Privacy Principles.")
+
+# --- HEADER ---
+st.title("SignalWA: The Public Voice on AI")
+st.markdown("Translating local discussions and media narratives into trustworthy policy evidence for **AITAI**.")
+
+# --- TABS ---
+tab1, tab2, tab3, tab4 = st.tabs([
+    "📊 Policy Radar & Media Gap", 
+    "🗂️ Categories → Stories", 
+    "🌏 Inclusive Voices & Vision", 
+    "🔍 Trust Audit & Export"
+])
+
+with tab1:
+    # KPIs
+    c1, c2, c3, c4 = st.columns(4)
+    c1.metric("Verified WA Voices", "1,842" if trust_filter else "2,910", "-36% bots removed" if trust_filter else "Raw unfiltered")
+    c2.metric("Media Sentiment (Q1-Q4)", "84% Negative", "ABC / The West")
+    c3.metric("Public Pragmatism Score", "61% Conditional", "+14% vs Media")
+    c4.metric("Top Emergent Theme", "Mining & Jobs", "AI-Clustered")
+    
+    st.subheader("Media Narrative vs. Verified Public Sentiment")
+    # Placeholder for Plotly dual-line chart comparing News vs Social Sentiment
+    df_trend = pd.DataFrame({
+        "Month": ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+        "News Negativity (%)": [85, 87, 82, 88, 86, 84],
+        "Public Concern (%)": [62, 64, 58, 61, 55, 52] if trust_filter else [81, 85, 79, 86, 83, 80]
+    })
+    fig = px.line(df_trend, x="Month", y=["News Negativity (%)", "Public Concern (%)"], markers=True)
+    st.plotly_chart(fig, use_container_width=True)
+
+with tab2:
+    st.subheader("Explore AI-Discovered Categories & Stories")
+    category = st.selectbox("1. Select AI-Suggested Category:", [
+        "Resources & Regional Automation (Pilbara/Goldfields)",
+        "Education & Assessment Integrity",
+        "Healthcare Triage & Rural Access"
+    ])
+    story = st.radio("2. Select Specific Story Cluster:", [
+        "Autonomous mining fleet expansion & local contractor retraining",
+        "Remote AI diagnostics in regional WA hospitals"
+    ])
+    
+    col_news, col_public = st.columns(2)
+    with col_news:
+        st.markdown("### 📰 What the News Says")
+        st.warning("**The West Australian / ABC Summary:** Focuses heavily on potential job cuts for FIFO operators and union pushback.")
+    with col_public:
+        st.markdown("### 💬 What Verified WA Voices Say")
+        st.success("**Nuanced Breakdown:** 54% support safety gains if paired with state-funded tech retraining; 28% skeptical of timeline; 18% opposed.")
+        with st.expander("View Anonymized Verbatim Quotes (Proof)"):
+            st.write("- *[Regional Worker, Pilbara]:* 'Nobody minds the automation if the companies actually train local apprentices to maintain the sensors.'")
+            st.write("- *[Perth Resident]:* 'Worried about smaller contractors getting squeezed out without clear transition grants.'")
+
+with tab3:
+    st.subheader("Closing the Demographic Blind Spot")
+    st.warning("⚠️ **Data Coverage Alert:** Online data under-represents **Kimberley/Pilbara elders** and **non-English households**. Use the Community Vision Portal below to ingest offline workshop/SMS feedback.")
+    
+    with st.form("vision_form"):
+        st.markdown("**Submit Desired AI Policy Outcome (Community Input Simulation)**")
+        user_region = st.selectbox("Community Region", ["Pilbara", "Kimberley", "Perth Metro", "Great Southern"])
+        outcome_text = st.text_area("What specific outcome should WA's AI policy deliver for your community?")
+        submitted = st.form_submit_button("Scrub PII & Add to Policy Radar")
+        if submitted and outcome_text:
+            st.success("✅ PII scrubbed. Feedback categorized under 'Regional Workforce Transition' and added to AITAI dataset.")
+
+with tab4:
+    st.subheader("Bot & Coordinated Noise Audit")
+    st.write("Examples of entries automatically quarantined when **Verified Human Filter** is active:")
+    audit_df = pd.DataFrame({
+        "Source": ["Reddit (r/perth)", "News Comment", "Reddit (r/australia)"],
+        "Snippet": ["AI will destroy everything immediately click here...", "Identical copy-paste text #42", "As a Perth teacher, I use AI for lesson prep but..."],
+        "Status": ["❌ Quarantined (Spam Link)", "❌ Quarantined (Bot Swarm)", "✅ Verified Human"]
+    })
+    st.dataframe(audit_df, use_container_width=True)
+    st.download_button("📄 Export AITAI Policy Brief (Markdown)", data="# AITAI WA Sentiment Brief\nGenerated by SignalWA...", file_name="AITAI_Policy_Brief.md")
