@@ -5,7 +5,9 @@ def generate_sentiment_trend_data():
     dates = pd.date_range(end=pd.Timestamp.today(), periods=7).strftime("%Y-%m-%d").tolist()
     return pd.DataFrame({
         "Date": dates,
-        "% Positive": [45, 50, 48, 55, 60, 58, 62],
+        "Positive Sentiment": [45, 50, 48, 55, 60, 58, 62],
+        "Neutral Sentiment": [30, 28, 32, 25, 20, 24, 22],
+        "Negative Sentiment": [25, 22, 20, 20, 20, 18, 16]
     })
 
 def generate_source_breakdown():

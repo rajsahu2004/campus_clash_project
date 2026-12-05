@@ -2,8 +2,8 @@ import streamlit as st
 
 def render_intro_page(df, filters):
     st.markdown("### 📊 Trending Policy Topics & Sentiment Feed")
+    st.caption("Filtered by trust score, cross-verified media signals, and Western Australian relevance.")
     
-    # Apply filters
     filtered_df = df.copy()
     
     if filters["search"]:
@@ -22,7 +22,6 @@ def render_intro_page(df, filters):
     if filters["sentiment"]:
         filtered_df = filtered_df[filtered_df["sentiment"].isin(filters["sentiment"])]
         
-    # Sorting logic
     if filters["sort"] == "Most Recent":
         filtered_df = filtered_df.sort_values(by="date", ascending=False)
     elif filters["sort"] == "Highest Popularity (Datapoints)":
@@ -33,31 +32,38 @@ def render_intro_page(df, filters):
         filtered_df = filtered_df.sort_values(by="sentiment_score", ascending=True)
         
     if filtered_df.empty:
-        st.warning("No topics match your current filter criteria. Try broadening your search.")
+        st.warning("No topics match your current filter criteria.")
         return None
         
-    selected_topic_id = None
-    
     for _, row in filtered_df.iterrows():
-        with st.container():
-            col1, col2 = st.columns([1, 3])
+        with st.container(border=True):
+            col1, col2 = st.columns([1, 3], gap="large")
             with col1:
                 st.image(row["image_url"], use_container_width=True)
             with col2:
-                # Trust Badge Color Coding
-                badge_color = "#2b9348" if "Verified" in row["trust_badge"] or "Peer" in row["trust_badge"] else "#0077b6"
+                badge_bg = "#dcfce7" if "Verified" in row["trust_badge"] or "Peer" in row["trust_badge"] else "#e0f2fe"
+                badge_fg = "#166534" if "Verified" in row["trust_badge"] or "Peer" in row["trust_badge"] else "#075985"
+                
+                sent_color = "#16a34a" if row["sentiment"] == "Positive" else ("#dc2626" if row["sentiment"] == "Negative" else "#d97706")
+                
                 st.markdown(f"""
-                    <span style='background-color: {badge_color}; color: white; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;'>
-                        {row['trust_badge']}
-                    </span> &nbsp; 
-                    <span style='color: gray; font-size: 12px;'>Industry: <b>{row['industry']}</b> | Datapoints: {row['popularity']}</span>
+                    <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+                        <span style='background-color: {badge_bg}; color: {badge_fg}; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600;'>
+                            ✓ {row['trust_badge']}
+                        </span>
+                        <span style='background-color: #f1f5f9; color: #334155; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 500;'>
+                            {row['industry']}
+                        </span>
+                        <span style='color: {sent_color}; font-size: 12px; font-weight: 700;'>
+                            ● {row['sentiment']} ({row['popularity']:,} datapoints)
+                        </span>
+                    </div>
                 """, unsafe_allow_html=True)
                 
-                st.markdown(f"### {row['title']}")
+                st.markdown(f"#### {row['title']}")
                 st.write(row["summary"])
                 
-                if st.button("🔍 View Full Analytics & Feed", key=f"btn_{row['id']}"):
+                if st.button("Explore Topic Analytics →", key=f"btn_{row['id']}"):
                     return row["id"]
-            st.markdown("---")
             
     return None
