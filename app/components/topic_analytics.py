@@ -27,14 +27,11 @@ def render_topic_analytics(topic, on_back):
             st.markdown("#### Sentiment Shift Over Time")
             trend_df = generate_sentiment_trend_data()
             fig_trend = px.line(
-                trend_df, x="Date",
-                y=["Positive Sentiment", "Neutral Sentiment", "Negative Sentiment"],
+                trend_df,
+                x="Date",
+                y="Sentiment",
                 markers=True,
-                color_discrete_map={
-                    "Positive Sentiment": "#16a34a",
-                    "Neutral Sentiment": "#f59e0b",
-                    "Negative Sentiment": "#dc2626"
-                }
+                color_discrete_sequence=["#2563eb"],
             )
             fig_trend.update_layout(
                 height=310,
@@ -42,9 +39,14 @@ def render_topic_analytics(topic, on_back):
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
                 font=dict(color="#334155"),
-                legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1, title=None),
+                showlegend=False,
                 xaxis=dict(showgrid=False),
-                yaxis=dict(gridcolor="#e2e8f0")
+                yaxis=dict(
+                    title="Sentiment %",
+                    range=[0, 100],
+                    ticksuffix="%",
+                    gridcolor="#e2e8f0",
+                ),
             )
             st.plotly_chart(fig_trend, use_container_width=True)
         

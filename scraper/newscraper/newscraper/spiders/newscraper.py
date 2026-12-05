@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 
 import scrapy
 
+from newscraper.items import NewscraperItem
+
 
 class NewscraperSpider(scrapy.Spider):
     name = "newscraper"
@@ -25,63 +27,80 @@ class NewscraperSpider(scrapy.Spider):
         r"(?:^|[-/])(ai|artificial-intelligence|openai|anthropic|data-cent(?:er|re)s?)(?:[-/]|$)",
         re.IGNORECASE,
     )
-    # Keep Australia-based stories and global policy pieces that involve Australia.
+    # Require an Australia signal — national terms, states, or major cities.
     AUSTRALIA_RE = re.compile(
         r"(?:"
         r"\b(?:australia|australian|australians)\b|"
         r"\bcommonwealth of australia\b|"
-        r"\bau\b|"
         r"\b(?:new south wales|nsw)\b|"
         r"\b(?:victoria|victorian)\b|"
         r"\b(?:queensland|qld)\b|"
-        r"\b(?:western australia|wa)\b|"
-        r"\b(?:south australia|sa)\b|"
-        r"\b(?:tasmania|tasmanian|tas)\b|"
-        r"\b(?:northern territory|nt)\b|"
-        r"\b(?:australian capital territory|act)\b|"
+        r"\b(?:western australia)\b|"
+        r"\b(?:south australia)\b|"
+        r"\b(?:tasmania|tasmanian)\b|"
+        r"\b(?:northern territory)\b|"
+        r"\b(?:australian capital territory)\b|"
         r"\b(?:canberra|sydney|melbourne|brisbane|perth|adelaide|hobart|darwin)\b|"
         r"\b(?:pilbara|kimberley)\b|"
-        r"\bfederal government\b|"
         r"\balbanese\b|"
         r"\bparliament house\b"
         r")",
         re.IGNORECASE,
     )
-    # Policy areas for dashboard filtering (matched against title + description + body).
-    POLICY_CATEGORIES = {
-        "healthcare": re.compile(
-            r"\b(health(?:care)?|hospital|medicare|patient|medical|doctor|nurse|pharma(?:ceutical)?s?)\b",
-            re.IGNORECASE,
+    # Detect a specific state/territory for the location field.
+    STATE_PATTERNS = (
+        (
+            "New South Wales",
+            re.compile(
+                r"\b(?:new south wales|nsw|sydney|newcastle|wollongong)\b",
+                re.IGNORECASE,
+            ),
         ),
-        "jobs": re.compile(
-            r"\b(jobs?|employment|workforce|unemployment|wages?|labou?r|workers?)\b",
-            re.IGNORECASE,
+        (
+            "Victoria",
+            re.compile(
+                r"\b(?:victoria|victorian|melbourne|geelong|ballarat)\b",
+                re.IGNORECASE,
+            ),
         ),
-        "housing": re.compile(
-            r"\b(housing|rents?|mortgages?|landlords?|homebuyers?|property market)\b",
-            re.IGNORECASE,
+        (
+            "Queensland",
+            re.compile(
+                r"\b(?:queensland|qld|brisbane|gold coast|cairns|townsville)\b",
+                re.IGNORECASE,
+            ),
         ),
-        "education": re.compile(
-            r"\b(schools?|universit(?:y|ies)|students?|teachers?|curriculum|classrooms?)\b",
-            re.IGNORECASE,
+        (
+            "Western Australia",
+            re.compile(
+                r"\b(?:western australia|perth|pilbara|kimberley|fremantle)\b|\bWA\b",
+            ),
         ),
-        "privacy": re.compile(
-            r"\b(privacy|surveillance|personal data|facial recognition|tracking)\b",
-            re.IGNORECASE,
+        (
+            "South Australia",
+            re.compile(
+                r"\b(?:south australia|adelaide)\b|\bSA\b",
+            ),
         ),
-        "climate": re.compile(
-            r"\b(climate|emissions?|renewables?|net[- ]?zero|environment(?:al)?|carbon)\b",
-            re.IGNORECASE,
+        (
+            "Tasmania",
+            re.compile(
+                r"\b(?:tasmania|tasmanian|hobart|launceston)\b|\bTAS\b",
+            ),
         ),
-        "finance": re.compile(
-            r"\b(finance|banks?|economy|inflation|markets?|investments?|gdp)\b",
-            re.IGNORECASE,
+        (
+            "Northern Territory",
+            re.compile(
+                r"\b(?:northern territory|darwin|alice springs)\b|\bNT\b",
+            ),
         ),
-        "defence": re.compile(
-            r"\b(defen[cs]e|military|national security|cyber[- ]?attacks?|warfare)\b",
-            re.IGNORECASE,
+        (
+            "Australian Capital Territory",
+            re.compile(
+                r"\b(?:australian capital territory|canberra)\b|\bACT\b",
+            ),
         ),
-    }
+    )
 
     def __init__(self, limit=10, *args, **kwargs):
         super(NewscraperSpider, self).__init__(*args, **kwargs)
@@ -118,12 +137,10 @@ class NewscraperSpider(scrapy.Spider):
 
         title = None
         description = None
-        author = None
         category = None
         if article:
             title = article.get("headline")
             description = article.get("description")
-            author = self._authors(article.get("author"))
             keywords = article.get("keywords")
             if isinstance(keywords, list):
                 category = ", ".join(keywords)
@@ -151,24 +168,24 @@ class NewscraperSpider(scrapy.Spider):
             ).get()
 
         body = self._article_body(response)
-        if not self._is_australia_relevant(
+        haystack = self._location_haystack(
             response, article, title, description, category, body
-        ):
+        )
+        # Australia-only: drop anything that does not clearly relate to Australia.
+        if not haystack or not self.AUSTRALIA_RE.search(haystack):
             return
 
-        haystack = " ".join(part for part in (title, description, body) if part)
-        categories = self._policy_categories(haystack)
+        location = self._detect_location(haystack)
 
         self.matched += 1
-        yield {
-            "url": response.url,
-            "published": published.isoformat(),
-            "title": title,
-            "description": description,
-            "author": author,
-            "category": category,
-            "categories": categories,
-        }
+        yield NewscraperItem(
+            Title=title,
+            Article=body,
+            Timestamp=published,
+            url=response.url,
+            location=location,
+            Topic=None,
+        )
 
         if self.matched >= self.limit:
             self.crawler.engine.close_spider(self, "item_limit")
@@ -183,15 +200,23 @@ class NewscraperSpider(scrapy.Spider):
             return ""
         return " ".join(p.strip() for p in paragraphs if p and p.strip())
 
-    def _is_australia_relevant(
+    def _location_haystack(
         self, response, article, title, description, category, body
     ):
         parts = [response.url, title, description, category, body]
         if article:
             for key in ("contentLocation", "spatialCoverage", "about", "keywords"):
                 parts.append(self._jsonld_text(article.get(key)))
-        haystack = " ".join(part for part in parts if part)
-        return bool(haystack and self.AUSTRALIA_RE.search(haystack))
+        return " ".join(part for part in parts if part)
+
+    def _detect_location(self, haystack):
+        """Return matched Australian state/territory name(s), or national 'Australia'."""
+        matched = [
+            name for name, pattern in self.STATE_PATTERNS if pattern.search(haystack)
+        ]
+        if not matched:
+            return "Australia"
+        return ", ".join(matched)
 
     def _jsonld_text(self, value):
         if value is None:
@@ -211,15 +236,6 @@ class NewscraperSpider(scrapy.Spider):
                 chunks.extend(self._jsonld_text(v) for v in value.values())
             return " ".join(chunk for chunk in chunks if chunk)
         return str(value)
-
-    def _policy_categories(self, text):
-        if not text:
-            return []
-        return [
-            label
-            for label, pattern in self.POLICY_CATEGORIES.items()
-            if pattern.search(text)
-        ]
 
     def _news_article_from_jsonld(self, response):
         for raw in response.css('script[type="application/ld+json"]::text').getall():
@@ -247,22 +263,6 @@ class NewscraperSpider(scrapy.Spider):
                 yield node
             return
         yield data
-
-    def _authors(self, author):
-        if not author:
-            return None
-        if isinstance(author, dict):
-            author = [author]
-        if isinstance(author, list):
-            names = [
-                person.get("name")
-                for person in author
-                if isinstance(person, dict) and person.get("name")
-            ]
-            return ", ".join(names) if names else None
-        if isinstance(author, str):
-            return author
-        return None
 
     def _parse_datetime(self, value):
         if not value:

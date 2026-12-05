@@ -3,11 +3,10 @@ import numpy as np
 
 def generate_sentiment_trend_data():
     dates = pd.date_range(end=pd.Timestamp.today(), periods=7).strftime("%Y-%m-%d").tolist()
+    # Single sentiment score fluctuating between 0% and 100% over time.
     return pd.DataFrame({
         "Date": dates,
-        "Positive Sentiment": [45, 50, 48, 55, 60, 58, 62],
-        "Neutral Sentiment": [30, 28, 32, 25, 20, 24, 22],
-        "Negative Sentiment": [25, 22, 20, 20, 20, 18, 16]
+        "Sentiment": [72, 38, 91, 15, 64, 8, 55],
     })
 
 def generate_source_breakdown():
