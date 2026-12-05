@@ -4,18 +4,20 @@ Modular Streamlit app for aggregating verified news, academic repositories, and 
 
 ## Setup
 
-From the repository root, enter `app/` and install the dashboard dependencies.
+From the repository root, activate your virtual environment and install the
+dependencies from the root `requirements.txt`. See the [repository README](../README.md)
+for virtual environment setup.
 
 ```bash
-cd app
 python -m pip install -r requirements.txt
 ```
 
 ## Run
 
-Run this command from inside `app/`.
+From the repository root with the virtual environment active, run these commands.
 
 ```bash
+cd app
 python -m streamlit run app.py
 ```
 
@@ -24,7 +26,6 @@ python -m streamlit run app.py
 ```text
 app/
 ├── app.py                      # Main Streamlit entry point & router
-├── requirements.txt
 ├── README.md
 ├── utils/
 │   ├── data_engine.py          # Mock ingestion & trust scoring

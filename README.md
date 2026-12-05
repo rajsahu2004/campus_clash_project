@@ -13,7 +13,7 @@ Run these commands from the repository root with Python 3 installed.
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-python -m pip install -r app/requirements.txt scrapy
+python -m pip install -r requirements.txt
 ```
 
 In Windows PowerShell, use these setup commands.
@@ -21,7 +21,7 @@ In Windows PowerShell, use these setup commands.
 ```powershell
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -r app/requirements.txt scrapy
+python -m pip install -r requirements.txt
 ```
 
 ## Run the dashboard
