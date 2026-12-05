@@ -1,8 +1,10 @@
 # campus_clash_project
 
 SignalWA is a Streamlit dashboard for exploring Western Australian AI policy
-topics. The dashboard currently uses mock data, and the ABC News scraper runs
-as a separate Scrapy project.
+topics. The dashboard in `app/` currently uses mock data, and the ABC News
+scraper runs as a separate Scrapy project in `scraper/newscraper/`.
+
+See the [dashboard README](app/README.md) for the app structure.
 
 ## Set up locally
 
@@ -44,8 +46,8 @@ cd scraper/newscraper
 python -m scrapy crawl newscraper -O ../../data/raw/news.csv
 ```
 
-The output is `data/raw/news.csv`. The `-O` flag replaces a previous export at
-that path.
+The output is `data/raw/news.csv`, which the root `.gitignore` excludes from
+Git. The `-O` flag replaces a previous export at that path.
 
 ## Data workflow
 

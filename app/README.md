@@ -4,24 +4,25 @@ Modular Streamlit app for aggregating verified news, academic repositories, and 
 
 ## Setup
 
-From the `lachlan_version` directory:
+From the repository root, enter `app/` and install the dashboard dependencies.
 
 ```bash
-pip install -r requirements.txt
+cd app
+python -m pip install -r requirements.txt
 ```
 
 ## Run
 
-```bash
-streamlit run app.py
-```
+Run this command from inside `app/`.
 
-Run from inside `lachlan_version/` so package imports (`utils`, `components`) resolve correctly.
+```bash
+python -m streamlit run app.py
+```
 
 ## Project Structure
 
 ```text
-lachlan_version/
+app/
 ├── app.py                      # Main Streamlit entry point & router
 ├── requirements.txt
 ├── README.md
