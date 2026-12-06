@@ -12,7 +12,7 @@ python -m pip install -r requirements-models.txt
 python -m topic_modeling.discover --demo
 ```
 
-The demo reads 24 fictional articles from `data/demo/inputs/news.csv` and writes
+The demo reads fictional articles from `data/demo/inputs/news.csv` and writes
 `data/demo/news.csv` and `data/demo/topics.csv`. See the
 [data demo](../README.md#run-the-data-demo) for the collection and scoring commands.
 

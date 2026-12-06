@@ -22,7 +22,7 @@ class DashboardDataTests(unittest.TestCase):
             with post_file.open("w", encoding="utf-8", newline="") as file:
                 writer = csv.writer(file)
                 writer.writerow(data_engine.POST_FIELDS)
-                writer.writerow(["Reddit", "post1", "0", "Triage was helpful", "Western Australia",
+                writer.writerow(["Reddit", "post1", "0", "Triage was helpful", "Western Australia", "Perth",
                                  "2026-12-06T16:00:00Z", "synthetic"])
 
             with patch.object(data_engine, "DATA_DIR", data_dir):

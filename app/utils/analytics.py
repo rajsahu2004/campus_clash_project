@@ -17,3 +17,16 @@ def weekly_sentiment(posts):
         Score=("sentiment_score", "mean"),
         Posts=("sentiment_score", "count"),
     )
+
+
+def source_breakdown(news, posts):
+    news_sources = news["source_name"].value_counts().add_prefix("News · ")
+    social_sources = posts["platform"].replace("", "Unknown platform").value_counts().add_prefix("Social · ")
+    return pd.concat([news_sources, social_sources]).to_dict()
+
+
+def regional_sentiment(posts):
+    wa_posts = posts.loc[posts["state"].eq("Western Australia") & posts["region"].ne("")]
+    return wa_posts.groupby("region", as_index=False).agg(
+        Mentions=("post_id", "size"), **{"Sentiment Score": ("sentiment_score", "mean")}
+    ).rename(columns={"region": "Region"})

@@ -1,5 +1,5 @@
 topic_id,Topic,keywords,Category,article_count
-0,Triage / Hospital / Nurses,"triage, hospital, nurses, patients, emergency, department, recommendations, patient, urgent, wants",Healthcare,6
-1,University / Assessment / Lecturers,"university, assessment, lecturers, students, exam, exams, oral, feedback, redesign, want",Education,6
-2,Pilbara / Haulage / Trucks,"pilbara, haulage, trucks, mining, fleet, autonomous, driverless, team, training, fleets",Mining & Automation,6
-3,Facial / Recognition / Privacy,"facial, recognition, privacy, surveillance, cameras, consent, residents, review, raise, notice",Privacy & Governance,6
+0,Triage / Hospital / Nurses,"triage, hospital, nurses, patients, emergency, recommendations, urgent, department, audit, alerts",Healthcare,10
+1,University / Lecturers / Students,"university, lecturers, students, assessment, exams, oral, exam, feedback, rubric, criteria",Education,10
+2,Pilbara / Haulage / Trucks,"pilbara, haulage, trucks, fleet, mining, driverless, autonomous, operator, apprentices, shifts",Mining & Automation,10
+3,Facial / Recognition / Privacy,"facial, recognition, privacy, cameras, surveillance, consent, residents, council, records, public",Privacy & Governance,10

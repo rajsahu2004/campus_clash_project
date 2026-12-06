@@ -1,5 +1,6 @@
 import json
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import pandas as pd
 import streamlit as st
@@ -13,8 +14,24 @@ NEWS_FIELDS = {
     "location": "state", "Topic": "topic", "Category": "industry", "source": "source",
 }
 POST_KEY = ["platform", "post_id", "topic_id", "text"]
-POST_FIELDS = POST_KEY + ["state", "timestamp", "source"]
+POST_FIELDS = POST_KEY + ["state", "region", "timestamp", "source"]
 SENTIMENT_VALUES = {"positive": 1, "neutral": 0, "negative": -1}
+PUBLISHERS = {"abc.net.au": "ABC News", "smh.com.au": "The Sydney Morning Herald"}
+CARD_IMAGES = {
+    "Healthcare": "1576091160399-112ba8d25d1d",
+    "Mining & Automation": "1578328819058-b69f3a3b0f6b",
+    "Education": "1523240795612-9a054b0db644",
+}
+
+
+def publisher(url):
+    try:
+        host = (urlsplit(url).hostname or "").removeprefix("www.")
+    except ValueError:
+        host = ""
+    if host.endswith(".invalid"):
+        host = ""
+    return PUBLISHERS.get(host, host or "Publisher unavailable")
 
 
 @st.cache_data(show_spinner=False, max_entries=16)
@@ -58,6 +75,11 @@ def load_dashboard_data(*, demo=False):
     news["timestamp"] = pd.to_datetime(news["timestamp"], utc=True, errors="coerce", format="mixed")
     news["date"] = news["timestamp"].dt.tz_convert("Australia/Perth").dt.strftime("%Y-%m-%d").fillna("")
     news["industry"] = news["industry"].replace("", "Uncategorised")
+    news["source_name"] = news["url"].map(publisher)
+    news["source_type"] = "News article"
+    news["trust_badge"] = "News Coverage"
+    image_ids = news["industry"].map(CARD_IMAGES).fillna("1555066931-4365d14bab8c")
+    news["image_url"] = "https://images.unsplash.com/photo-" + image_ids + "?w=800&auto=format&fit=crop&q=60"
     news["title"] = news["title"].map(scrub_pii)
     news["summary"] = news.pop("article").map(scrub_pii).str.split().str.join(" ").str.slice(0, 240)
 

@@ -119,43 +119,34 @@ def main():
     parser.add_argument("--demo", action="store_true", help="Read data/demo instead of data/processed.")
     args = parser.parse_args()
 
-    if "selected_story_id" not in st.session_state:
-        st.session_state.selected_story_id = None
+    if "selected_topic_id" not in st.session_state:
+        st.session_state.selected_topic_id = None
 
     render_header()
-    if args.demo:
-        st.info("Demo mode · Synthetic news and social posts")
     try:
-        news, posts = load_dashboard_data(demo=args.demo)
+        df, posts = load_dashboard_data(demo=args.demo)
     except FileNotFoundError:
-        folder = "data/demo" if args.demo else "data/processed"
-        demo_flag = " --demo" if args.demo else ""
-        st.warning(f"No news export found in `{folder}`. Run `python -m topic_modeling.discover{demo_flag}` first.")
+        st.warning("No news export found. Run topic discovery for the selected dataset first.")
         return
     except (OSError, ValueError) as exc:
         st.error(str(exc))
         return
-    if news.empty:
-        st.info("The news export contains no articles.")
-        return
-    if not args.demo and posts["source"].eq("synthetic").any():
-        st.caption("The social export includes synthetic sample posts.")
+    filters = render_sidebar_filters(df)
 
     def go_back():
-        st.session_state.selected_story_id = None
+        st.session_state.selected_topic_id = None
 
-    if st.session_state.selected_story_id is None:
-        filters = render_sidebar_filters(news)
-        clicked_id = render_intro_page(news, posts, filters)
-        if clicked_id is not None:
-            st.session_state.selected_story_id = clicked_id
+    if st.session_state.selected_topic_id is None:
+        clicked_id = render_intro_page(df, filters)
+        if clicked_id:
+            st.session_state.selected_topic_id = clicked_id
             st.rerun()
     else:
-        story = news[news["id"] == st.session_state.selected_story_id]
-        if not story.empty:
-            render_topic_analytics(story.iloc[0], news, posts, go_back)
+        topic_row = df[df["id"] == st.session_state.selected_topic_id]
+        if not topic_row.empty:
+            render_topic_analytics(topic_row.iloc[0].to_dict(), df, posts, go_back)
         else:
-            st.error("Story not found in the current export.")
+            st.error("Topic not found.")
             if st.button("Return Home"):
                 go_back()
                 st.rerun()

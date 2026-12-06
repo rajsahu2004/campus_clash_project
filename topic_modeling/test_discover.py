@@ -106,14 +106,14 @@ class DemoIntegrationTests(unittest.TestCase):
                 news = list(csv.DictReader(file))
             with (d / "topics.csv").open(encoding="utf-8", newline="") as file:
                 topics = list(csv.DictReader(file))
-            self.assertEqual(len(news), 24)
+            self.assertEqual(len(news), 40)
             self.assertTrue(all(row["source"] == "synthetic" for row in news))
             assignments = [json.loads(row["Topic"]) for row in news]
             counts = Counter(item["id"] for item in assignments)
             self.assertEqual(len(topics), 4)
             self.assertEqual({row["Category"] for row in topics},
                              {"Healthcare", "Education", "Mining & Automation", "Privacy & Governance"})
-            self.assertTrue(all(counts[int(row["topic_id"])] == 6 for row in topics))
+            self.assertTrue(all(counts[int(row["topic_id"])] == 10 for row in topics))
             self.assertTrue(all(item["label"] and item["keywords"] for item in assignments))
 
             if not (ROOT / "social_collection" / "collect_social.py").is_file():
