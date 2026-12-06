@@ -30,7 +30,6 @@ htmlcov/
 
 # Generated datasets and trained models
 /data/raw/
-/data/processed/
 /models/
 
 # Editor and operating system files
