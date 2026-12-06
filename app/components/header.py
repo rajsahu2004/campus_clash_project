@@ -7,11 +7,11 @@ def render_header():
                 <div>
                     <h1 style='margin:0; font-size: 26px; color: #ffffff !important; font-weight: 700;'>📡 SignalWA · Public Voice Intelligence Radar</h1>
                     <p style='margin:6px 0 0 0; font-size: 14px; color: #e2e8f0;'>
-                        Verified media baselines, academic research, and bot-filtered citizen sentiment for <b>AITAI</b> policymakers.
+                        Media baselines, public discussion, and transparent social-activity checks for <b>AITAI</b> policymakers.
                     </p>
                 </div>
                 <div style='background: rgba(255,255,255,0.15); padding: 8px 14px; border-radius: 8px; font-size: 12px; font-weight: 600; color: #38bdf8; border: 1px solid rgba(56,189,248,0.4);'>
-                    ● APP Privacy & Bot Shield Active
+                    ● PII Scrubbing · Risk Review
                 </div>
             </div>
         </div>

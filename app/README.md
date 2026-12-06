@@ -44,5 +44,15 @@ app/
     ├── header.py               # Branding header
     ├── sidebar_filters.py      # Discovery filters
     ├── intro_page.py           # Topic feed
-    └── topic_analytics.py      # Detailed analytics dashboard
+    ├── topic_analytics.py      # Detailed analytics dashboard
+    └── credibility_audit.py    # Social metadata review table
 ```
+
+## Social-post credibility audit
+
+The social tab displays account age, early-comment timing (when available), engagement
+metadata, repeated wording across distinct accounts, and an explainable review score.
+A score is a prompt for human review, not proof of automation; no opinions are automatically
+removed. The synthetic demo includes illustrative metadata and is labelled as such.
+
+Run the focused rules tests from this directory with `python -m unittest test_credibility -v`.

@@ -15,6 +15,13 @@ NEWS_FIELDS = {
 }
 POST_KEY = ["platform", "post_id", "topic_id", "text"]
 POST_FIELDS = POST_KEY + ["state", "region", "timestamp", "source"]
+# Newer collectors may provide these fields. Old CSV exports remain compatible.
+POST_OPTIONAL_FIELDS = [
+    "account_created_at", "account_age_days_at_post", "num_comments", "comments_within_5m",
+    "first_comment_delay_seconds", "author_karma", "author_follower_count",
+    "author_following_count", "author_tweet_count", "post_score", "reply_count",
+    "retweet_count", "like_count", "quote_count", "metadata_origin",
+]
 SENTIMENT_VALUES = {"positive": 1, "neutral": 0, "negative": -1}
 PUBLISHERS = {"abc.net.au": "ABC News", "smh.com.au": "The Sydney Morning Herald"}
 CARD_IMAGES = {
@@ -66,7 +73,14 @@ def parse_topic(raw):
 def load_dashboard_data(*, demo=False):
     directory = DATA_DIR / ("demo" if demo else "processed")
     news = load_export(directory / "news.csv", NEWS_FIELDS).rename(columns=NEWS_FIELDS)
-    posts = load_export(directory / "social_posts.csv", POST_FIELDS, optional=True)
+    social_path = directory / "social_posts.csv"
+    if social_path.exists():
+        # Select optional metadata only when it exists, so older exports still load.
+        available = set(pd.read_csv(social_path, nrows=0).columns)
+        social_columns = POST_FIELDS + [field for field in POST_OPTIONAL_FIELDS if field in available]
+        posts = load_export(social_path, social_columns, optional=True)
+    else:
+        posts = pd.DataFrame(columns=POST_FIELDS + POST_OPTIONAL_FIELDS, dtype=str)
     scores = load_export(directory / "social_posts_scored.csv", POST_KEY + ["sentiment"], optional=True)
 
     assignments = [parse_topic(value) for value in news.pop("topic")]

@@ -35,8 +35,14 @@ except Exception:
         text = re.sub(r"(\+?61|0)[2-9](\d{8}|\d{4}\s\d{4})", "[REDACTED_PHONE]", text)
         return re.sub(r"[@u]/[A-Za-z0-9_]+", "[USER]", text)
 
-OUTPUT_COLUMNS = ["url", "platform", "name", "text", "region", "Topic",          # template columns
-                  "state", "topic_id", "matched_keywords", "timestamp", "post_id", "source"]
+OUTPUT_COLUMNS = ["url", "platform", "name", "text", "region", "Topic",          # shared post fields
+                  "state", "topic_id", "matched_keywords", "timestamp", "post_id", "source",
+                  # Optional public metadata used by the credibility audit
+                  "account_created_at", "account_age_days_at_post", "num_comments",
+                  "comments_within_5m", "first_comment_delay_seconds", "author_karma",
+                  "author_follower_count", "author_following_count", "author_tweet_count",
+                  "post_score", "reply_count", "retweet_count", "like_count", "quote_count",
+                  "metadata_origin"]
 
 # Words too broad to identify a topic on their own
 GENERIC = {"ai", "artificial", "intelligence", "artificial intelligence", "australia", "australian",
@@ -119,6 +125,26 @@ def search_local(pool_csv):
     return pd.read_csv(pool_csv)
 
 
+def _reddit_comment_timing(submission):
+    """Return early-comment timing from the public comments currently available.
+
+    This is best-effort: deleted/removed comments and API limits can make the
+    observed count lower than the true count. An unavailable result stays blank.
+    """
+    try:
+        submission.comments.replace_more(limit=0)
+        created = sorted(float(comment.created_utc) for comment in submission.comments.list()
+                         if getattr(comment, "created_utc", None) is not None)
+        if not created:
+            return "", ""
+        delay = max(0.0, created[0] - float(submission.created_utc))
+        early = sum(1 for value in created if 0 <= value - float(submission.created_utc) <= 300)
+        return early, round(delay, 1)
+    except Exception:
+        # Do not fail the whole collection because a comment listing is unavailable.
+        return "", ""
+
+
 def search_reddit(topics, subreddits=("perth", "westernaustralia", "australia"), per_query=25):
     """Live version for the pilot. Needs REDDIT_CLIENT_ID, REDDIT_CLIENT_SECRET, REDDIT_USER_AGENT."""
     import praw
@@ -132,12 +158,29 @@ def search_reddit(topics, subreddits=("perth", "westernaustralia", "australia"),
             for s in reddit.subreddit(sub).search(query, sort="new", time_filter="month", limit=per_query):
                 text = f"{s.title}. {s.selftext}".strip()
                 region = next((r.title() for r in STATE_OF if r in text.lower()), "")
+                post_created = pd.to_datetime(s.created_utc, unit="s", utc=True)
+                author = s.author
+                account_created = ""
+                author_karma = ""
+                if author is not None:
+                    try:
+                        account_created = pd.to_datetime(author.created_utc, unit="s", utc=True).strftime("%Y-%m-%dT%H:%M:%SZ")
+                        author_karma = int(author.link_karma) + int(author.comment_karma)
+                    except Exception:
+                        pass
+                early_comments, first_delay = _reddit_comment_timing(s)
+                age_days = ""
+                if account_created:
+                    age_days = round((post_created - pd.to_datetime(account_created, utc=True)).total_seconds() / 86400, 2)
                 rows[s.id] = dict(
                     post_id=f"rd_{s.id}", url="https://www.reddit.com" + s.permalink, platform="Reddit",
                     name="user_" + hashlib.sha256(str(s.author).encode()).hexdigest()[:8],
                     text=text[:1000], region=region, state=STATE_OF.get(region.lower(), ""),
-                    timestamp=pd.to_datetime(s.created_utc, unit="s", utc=True).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                    source="reddit_api")
+                    timestamp=post_created.strftime("%Y-%m-%dT%H:%M:%SZ"), source="reddit_api",
+                    account_created_at=account_created, account_age_days_at_post=age_days,
+                    num_comments=int(s.num_comments), comments_within_5m=early_comments,
+                    first_comment_delay_seconds=first_delay, author_karma=author_karma,
+                    post_score=int(s.score), metadata_origin="reddit_public_api")
     return pd.DataFrame(rows.values())
 
 
@@ -152,17 +195,36 @@ def search_x(topics, per_query=50):
         query = f"({terms}) (AI OR \"artificial intelligence\") lang:en -is:retweet"
         r = requests.get("https://api.x.com/2/tweets/search/recent", headers=headers, timeout=30,
                          params={"query": query, "max_results": min(max(per_query, 10), 100),
-                                 "tweet.fields": "created_at,author_id"})
+                                 "tweet.fields": "created_at,author_id,public_metrics",
+                                 "expansions": "author_id",
+                                 "user.fields": "created_at,public_metrics,verified"})
         r.raise_for_status()
-        for tw in r.json().get("data", []):
+        payload = r.json()
+        users = {user["id"]: user for user in payload.get("includes", {}).get("users", [])}
+        for tw in payload.get("data", []):
             text = tw["text"]
             region = next((x.title() for x in STATE_OF if x in text.lower()), "")
+            user = users.get(tw.get("author_id"), {})
+            user_metrics = user.get("public_metrics", {})
+            post_metrics = tw.get("public_metrics", {})
+            account_created = user.get("created_at", "")
+            post_created = pd.to_datetime(tw["created_at"], utc=True)
+            age_days = ""
+            if account_created:
+                age_days = round((post_created - pd.to_datetime(account_created, utc=True)).total_seconds() / 86400, 2)
             rows[tw["id"]] = dict(
                 post_id=f"x_{tw['id']}", url=f"https://x.com/i/web/status/{tw['id']}", platform="X",
                 name="user_" + hashlib.sha256(str(tw.get("author_id")).encode()).hexdigest()[:8],
                 text=text, region=region, state=STATE_OF.get(region.lower(), ""),
-                timestamp=pd.to_datetime(tw["created_at"], utc=True).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                source="x_api")
+                timestamp=post_created.strftime("%Y-%m-%dT%H:%M:%SZ"), source="x_api",
+                account_created_at=account_created, account_age_days_at_post=age_days,
+                author_follower_count=user_metrics.get("followers_count", ""),
+                author_following_count=user_metrics.get("following_count", ""),
+                author_tweet_count=user_metrics.get("tweet_count", ""),
+                reply_count=post_metrics.get("reply_count", ""),
+                retweet_count=post_metrics.get("retweet_count", ""),
+                like_count=post_metrics.get("like_count", ""), quote_count=post_metrics.get("quote_count", ""),
+                metadata_origin="x_public_api")
     return pd.DataFrame(rows.values())
 
 

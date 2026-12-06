@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 import plotly.express as px
 from utils.analytics import regional_sentiment, source_breakdown, weekly_sentiment
+from components.credibility_audit import render_credibility_audit
 
 def render_topic_analytics(topic, news, posts, on_back):
     if st.button("← Back to Policy Feed"):
@@ -18,7 +19,7 @@ def render_topic_analytics(topic, news, posts, on_back):
 
     # KPI Cards
     col1, col2, col3, col4 = st.columns(4)
-    col1.metric("Verified Datapoints", f"{topic['scored_posts']:,}", "— this week", delta_color="off")
+    col1.metric("Scored Social Posts", f"{topic['scored_posts']:,}", "Sentiment-scored posts", delta_color="off")
     col2.metric("Public Sentiment", topic['sentiment'], f"Score: {score:.2f}" if pd.notna(score) else "Score: —",
                 delta_color="off")
     col3.metric("Credibility Weight", "—", "Source credibility", delta_color="off")
@@ -117,7 +118,7 @@ def render_topic_analytics(topic, news, posts, on_back):
         tab_news, tab_expert, tab_social = st.tabs([
             "Verified News & Wires",
             "Expert & Academic Analysis",
-            "Social Discussions (Trust-Weighted)"
+            "Social Discussions & Trust Audit"
         ])
 
         with tab_news:
@@ -130,7 +131,9 @@ def render_topic_analytics(topic, news, posts, on_back):
             st.success("No academic analysis is available for this topic.")
 
         with tab_social:
-            st.markdown("**Trust-Weighted Social Discussions (Bot-filtered & PII-scrubbed):**")
+            render_credibility_audit(discussion)
+            st.divider()
+            st.markdown("**Social discussions (PII-scrubbed; risk flags are for review only):**")
             for post in discussion.sort_values("timestamp", ascending=False).itertuples(index=False):
                 st.markdown(f"> *\"{post.text}\"*")
                 label = post.sentiment.title() if pd.notna(post.sentiment) and post.sentiment else "Unscored"
