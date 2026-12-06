@@ -79,7 +79,8 @@ Either format works.
 ## Output: `social_posts.csv`
 
 All 12 columns match `sentiment_analysis_model/example_posts.csv`. The scorer
-uses `text` and carries the other fields through to the scored export.
+uses `text` and carries the other fields through to the scored export. New optional metadata
+columns feed the dashboard credibility audit; older CSVs without them still load.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -97,6 +98,23 @@ uses `text` and carries the other fields through to the scored export.
 | source | string | `synthetic` for the demo, `reddit_api` or `x_api` for live data |
 
 One post can match more than one topic. It then appears once per topic.
+
+### Optional credibility metadata
+
+| Field | Meaning |
+|---|---|
+| `account_created_at` / `account_age_days_at_post` | Public account creation time and account age when the post was made |
+| `num_comments` | Total comment/reply count reported by the platform when collected |
+| `comments_within_5m` / `first_comment_delay_seconds` | Reddit comments observed within five minutes of the post, and delay to the first observed comment |
+| `author_karma`, `author_follower_count`, `author_tweet_count` | Public author activity/size indicators where the platform exposes them |
+| `post_score`, `reply_count`, `retweet_count`, `like_count`, `quote_count` | Public engagement counters where available |
+| `metadata_origin` | Whether the metadata came from Reddit/X public APIs or the illustrative demo dataset |
+
+Reddit comment timing is best-effort: removed comments, unavailable comment trees, and API
+limits can mean the observed early-comment count is incomplete. X currently contributes
+account age and public engagement counters in this collector; it does not collect individual
+reply timestamps, so X early-reply timing remains unknown. Blank fields mean unavailable,
+not zero.
 
 ## Process steps
 
@@ -135,4 +153,6 @@ Posts cover 11 Oct to 5 Dec 2026, all states and territories.
 - **Topics outside the library** (e.g. a news story about AI in sport) will return 0 posts. Per AGENTS.md step 4, the score is then left empty.
 - **Post dates are not tied to news dates.** Posts span 8 weeks; ABC news covers recent days.
 - **The live Reddit and X searches have not been run** (no API keys yet). They are written to the documented APIs and output the same columns.
+- **Automation risk is not a bot verdict.** New accounts, rapid replies, and repeated wording can be legitimate. The dashboard exposes rule triggers for human review and never removes a post based on the score alone.
+- **Demo credibility metadata is simulated.** Rows marked `metadata_origin = simulated_demo` illustrate the workflow and must not be presented as real platform observations.
 - **X API is paid**, and its recent search only covers the last 7 days.
