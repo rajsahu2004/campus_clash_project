@@ -69,6 +69,7 @@ Social collection reads the topic IDs and keywords from `topics.csv` and writes
 `data/processed/social_posts_scored.csv` with two additional fields, `sentiment`
 and `sentiment_confidence`. Processed CSVs can be committed to Git.
 
+The default sentiment model downloads its weights on the first scoring run.
 See the [social collection README](social_collection/README.md) for live API
 credentials, the [topic discovery README](topic_modeling/README.md) for a
 synthetic demo, and [AGENTS.md](AGENTS.md) for field mappings.
