@@ -55,3 +55,8 @@ The planned pipeline is news collection, BERTopic topic discovery, social
 collection using topic keywords, and sentiment scoring on the matched posts.
 See [AGENTS.md](AGENTS.md) for field mappings and how the dashboard will use the
 processed exports.
+
+## Run BERTopic topic discovery
+
+For the optional batch step, including a synthetic demo and the handoff to
+social collection, see [SignalWA topic discovery](topic_modeling/README.md).

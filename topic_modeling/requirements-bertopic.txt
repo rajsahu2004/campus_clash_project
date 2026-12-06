@@ -1,0 +1,2 @@
+bertopic==0.17.4
+scikit-learn>=1.4,<2
