@@ -10,12 +10,11 @@ From the repository root, with the virtual environment active:
 ```bash
 python -m pip install -r requirements-models.txt
 python -m topic_modeling.discover --demo
-python social_collection/collect_social.py --processed-dir data/processed/topic_demo --source local
 ```
 
-The demo uses 24 fictional WA-shaped headlines and descriptions, not published
-news or evidence of public opinion. Its files go in the
-`data/processed/topic_demo/` directory, separate from the normal pipeline.
+The demo reads 24 fictional articles from `data/demo/inputs/news.csv` and writes
+`data/demo/news.csv` and `data/demo/topics.csv`. See the
+[data demo](../README.md#run-the-data-demo) for the collection and scoring commands.
 
 To avoid a large GPU installation on a CPU-only Linux host, first install CPU
 PyTorch in a fresh environment with

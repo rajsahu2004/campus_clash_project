@@ -6,7 +6,7 @@ positive / negative / neutral, then writes a separate scored CSV.
 
 Run from the repository root:
     python sentiment_analysis_model/score_sentiment.py
-    python sentiment_analysis_model/score_sentiment.py --processed-dir data/processed/topic_demo
+    python sentiment_analysis_model/score_sentiment.py --demo
 """
 
 from __future__ import annotations
@@ -18,6 +18,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 PROCESSED_DIR = HERE.parent / "data" / "processed"
+DEMO_DIR = HERE.parent / "data" / "demo"
 MODEL_NAME = "cardiffnlp/twitter-roberta-base-sentiment-latest"
 DEFAULT_INPUT = PROCESSED_DIR / "social_posts.csv"
 DEFAULT_OUTPUT = PROCESSED_DIR / "social_posts_scored.csv"
@@ -54,7 +55,8 @@ def score_posts(input_path: Path, output_path: Path, model_name: str = MODEL_NAM
                             keep_default_na=False)
     except FileNotFoundError as exc:
         raise FileNotFoundError(
-            f"Social posts input not found: {input_path}. Run social_collection/collect_social.py first."
+            f"Social posts input not found: {input_path}. "
+            "Run social_collection/collect_social.py first (with --demo for demo data)."
         ) from exc
     if "text" not in posts.columns:
         raise ValueError(f"{input_path} must have a 'text' column.")
@@ -80,7 +82,9 @@ def score_posts(input_path: Path, output_path: Path, model_name: str = MODEL_NAM
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument(
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--demo", action="store_true", help="Score matched demo posts in data/demo.")
+    source.add_argument(
         "--processed-dir",
         type=Path,
         default=PROCESSED_DIR,
@@ -102,8 +106,9 @@ def main():
         help=f"Hugging Face model id (default: {MODEL_NAME})",
     )
     args = parser.parse_args()
-    input_path = args.input or args.processed_dir / DEFAULT_INPUT.name
-    output_path = args.output or args.processed_dir / DEFAULT_OUTPUT.name
+    processed_dir = DEMO_DIR if args.demo else args.processed_dir
+    input_path = args.input or processed_dir / DEFAULT_INPUT.name
+    output_path = args.output or processed_dir / DEFAULT_OUTPUT.name
     try:
         score_posts(input_path, output_path, model_name=args.model)
     except (OSError, ValueError) as exc:

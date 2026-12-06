@@ -9,6 +9,8 @@ Search : --source local  searches social_pool.csv (synthetic, default for the de
          --source x      searches X with the X API v2 recent search (needs a paid X API bearer token)
          --source live   searches both Reddit and X
 Output : data/processed/social_posts.csv, one row per (post, matched topic)
+Demo   : --demo reads data/demo/topics.csv and data/demo/inputs/social_posts.csv,
+         then writes data/demo/social_posts.csv.
 
 Run from the repository root:
     python social_collection/collect_social.py --source live
@@ -21,6 +23,7 @@ import pandas as pd
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 PROCESSED_DIR = ROOT / "data" / "processed"
+DEMO_DIR = ROOT / "data" / "demo"
 
 # Same PII rules as the dashboard, if available
 sys.path.insert(0, str(ROOT / "app"))
@@ -167,26 +170,33 @@ def search_x(topics, per_query=50):
 def main():
     ap = argparse.ArgumentParser(description="Search social posts for discovered news topics.")
     src = ap.add_mutually_exclusive_group()
+    src.add_argument("--demo", action="store_true", help="Match the synthetic posts in data/demo against demo topics.")
     src.add_argument("--topics", type=Path, help="Use a custom topic CSV (default: data/processed/topics.csv).")
     src.add_argument("--news", type=Path, help="Use a news CSV with Topic JSON objects.")
     src.add_argument("--processed-dir", type=Path, help="Read topics.csv and write social_posts.csv in this directory.")
     ap.add_argument("--source", choices=["local", "reddit", "x", "live"], default="local")
-    ap.add_argument("--pool", default=str(HERE / "social_pool.csv"))
+    ap.add_argument("--pool", type=Path, help="Override the CSV used for local posts.")
     ap.add_argument("--out", type=Path, help="Override the social_posts.csv output path.")
     ap.add_argument("--min-matches", type=int, default=1)
     a = ap.parse_args()
 
-    processed_dir = a.processed_dir or PROCESSED_DIR
+    if a.demo and a.source != "local":
+        ap.error("--demo uses only the local source.")
+    processed_dir = a.processed_dir or (DEMO_DIR if a.demo else PROCESSED_DIR)
     topics_csv = a.topics or (processed_dir / "topics.csv" if a.news is None else None)
     input_path = a.news or topics_csv
+    pool_path = a.pool or (DEMO_DIR / "inputs" / "social_posts.csv" if a.demo else HERE / "social_pool.csv")
     output_path = a.out or processed_dir / "social_posts.csv"
     if output_path.resolve() == input_path.resolve():
         ap.error("The social output must be separate from the topic or news input.")
+    if a.source == "local" and output_path.resolve() == pool_path.resolve():
+        ap.error("The social output must be separate from the local posts input.")
     try:
         topics = load_topics(topics_csv, a.news)
     except FileNotFoundError:
+        demo_flag = " --demo" if a.demo else ""
         ap.error(f"Topic input not found: {input_path}. Run "
-                 "python -m topic_modeling.discover first.")
+                 f"python -m topic_modeling.discover{demo_flag} first.")
     except (OSError, ValueError) as exc:
         ap.error(str(exc))
     print(f"{len(topics)} topics loaded")
@@ -194,7 +204,10 @@ def main():
         print("No topics with usable keywords. Writing an empty export.")
         posts = pd.DataFrame()
     elif a.source == "local":
-        posts = search_local(a.pool)
+        try:
+            posts = search_local(pool_path)
+        except (OSError, ValueError) as exc:
+            ap.error(str(exc))
     elif a.source == "reddit":
         posts = search_reddit(topics)
     elif a.source == "x":

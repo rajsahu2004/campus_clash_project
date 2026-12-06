@@ -1,0 +1,13 @@
+post_id,url,platform,name,text,region,state,timestamp,source
+demo_01,https://example.invalid/social/demo-01,Reddit,user_demo01,I'm glad the hospital is keeping nurses in charge of triage. That makes me feel safer.,Perth,Western Australia,2026-12-01T07:12:00Z,synthetic
+demo_02,https://example.invalid/social/demo-02,X,user_demo02,I'm worried the triage queue will get worse if the hospital cuts staff after this pilot.,Bunbury,Western Australia,2026-12-02T01:05:00Z,synthetic
+demo_03,https://example.invalid/social/demo-03,Reddit,user_demo03,The hospital said nurses will report how often they override triage recommendations each month.,Fremantle,Western Australia,2026-12-02T08:44:00Z,synthetic
+demo_04,https://example.invalid/social/demo-04,X,user_demo04,"Oral exams sound great. As a university student, I'd rather explain my work than write another timed essay.",Perth,Western Australia,2026-12-02T04:23:00Z,synthetic
+demo_05,https://example.invalid/social/demo-05,Reddit,user_demo05,The new university assessment rules are confusing. Lecturers are giving students different advice about exams.,Perth,Western Australia,2026-12-03T02:18:00Z,synthetic
+demo_06,https://example.invalid/social/demo-06,X,user_demo06,University lecturers will issue the assessment rubric to students on Friday.,Joondalup,Western Australia,2026-12-03T10:36:00Z,synthetic
+demo_07,https://example.invalid/social/demo-07,Reddit,user_demo07,Good to see the Pilbara haulage fleet offering apprenticeships. I'll be applying as soon as they open.,Karratha,Western Australia,2026-12-03T08:20:00Z,synthetic
+demo_08,https://example.invalid/social/demo-08,X,user_demo08,I'm nervous about losing shifts now that those driverless trucks are joining the Pilbara haulage fleet.,Newman,Western Australia,2026-12-04T03:44:00Z,synthetic
+demo_09,https://example.invalid/social/demo-09,Reddit,user_demo09,The mining operator says the first driverless trucks will run on the northern haulage route.,Port Hedland,Western Australia,2026-12-04T06:17:00Z,synthetic
+demo_10,https://example.invalid/social/demo-10,X,user_demo10,I'm relieved the council is taking privacy and consent seriously before expanding facial recognition.,Fremantle,Western Australia,2026-12-04T03:50:00Z,synthetic
+demo_11,https://example.invalid/social/demo-11,Reddit,user_demo11,Facial recognition cameras in public spaces are invasive. A sign on the wall is hardly consent.,Perth,Western Australia,2026-12-05T06:48:00Z,synthetic
+demo_12,https://example.invalid/social/demo-12,X,user_demo12,The consultation on facial recognition and camera privacy closes next Wednesday.,Bunbury,Western Australia,2026-12-06T01:27:00Z,synthetic

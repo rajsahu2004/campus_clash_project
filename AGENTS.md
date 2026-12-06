@@ -3,8 +3,8 @@
 ## Where to work
 
 - `app/` contains the Streamlit dashboard. The main page is rendered by
-  `app/components/intro_page.py`. The app currently uses mock data from
-  `app/utils/data_engine.py`.
+  `app/components/intro_page.py`. The loader in `app/utils/data_engine.py`
+  reads `data/processed/` by default and `data/demo/` when launched with `--demo`.
 - `scraper/newscraper/` contains the Scrapy project for ABC News and The Sydney Morning Herald.
 - See the root [README](README.md) for local setup commands.
 

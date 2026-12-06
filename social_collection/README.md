@@ -37,12 +37,14 @@ can be committed to Git. Re-run collection after each topic-model fit to keep
 the topic IDs aligned. Run `python sentiment_analysis_model/score_sentiment.py`
 from the repository root to score the export.
 
-For a local demo, generate demo topics and search the synthetic post library.
+For a local demo, generate topics from the synthetic news and match posts from
+`data/demo/inputs/social_posts.csv`. Collection writes `data/demo/social_posts.csv`,
+which the scorer uses to produce `data/demo/social_posts_scored.csv`.
 
 ```bash
 python -m topic_modeling.discover --demo
-python social_collection/collect_social.py --processed-dir data/processed/topic_demo --source local
-python sentiment_analysis_model/score_sentiment.py --processed-dir data/processed/topic_demo
+python social_collection/collect_social.py --demo
+python sentiment_analysis_model/score_sentiment.py --demo
 ```
 
 Live options for the pilot (same output format, `source` becomes `reddit_api` or `x_api`):

@@ -1,25 +1,19 @@
 import pandas as pd
-import numpy as np
 
-def generate_sentiment_trend_data():
-    dates = pd.date_range(end=pd.Timestamp.today(), periods=7).strftime("%Y-%m-%d").tolist()
-    # Single sentiment score fluctuating between 0% and 100% over time.
-    return pd.DataFrame({
-        "Date": dates,
-        "Sentiment": [72, 38, 91, 15, 64, 8, 55],
-    })
 
-def generate_source_breakdown():
-    return {
-        "Mainstream News & Press Wires": 40,
-        "Academic & Research Repositories": 25,
-        "Industry-Specific Publications": 20,
-        "Verified Social Discussions": 15
-    }
+def perth_weeks(timestamps):
+    local = timestamps.dt.tz_convert("Australia/Perth").dt.tz_localize(None)
+    return local.dt.to_period("W-SUN").dt.start_time.rename("Week")
 
-def get_ai_key_takeaways(topic_title: str):
-    return [
-        "**Conditional Public Acceptance:** High demand for automation efficiency is consistently paired with requests for mandatory human oversight.",
-        "**Regional Disparity:** Metro regions report optimism regarding productivity, whereas regional sectors focus heavily on workforce transition and upskilling support.",
-        "**Regulatory Urgency:** Stakeholders across industries emphasize the need for clear state-level policy frameworks before widespread operational integration."
-    ]
+
+def topic_trends(news, posts):
+    coverage = perth_weeks(news["timestamp"]).value_counts().rename("News coverage")
+    discussion = perth_weeks(posts["timestamp"]).value_counts().rename("Social discussion")
+    return pd.concat([coverage, discussion], axis=1).fillna(0).astype(int).sort_index()
+
+
+def weekly_sentiment(posts):
+    return posts.groupby(perth_weeks(posts["timestamp"])).agg(
+        Score=("sentiment_score", "mean"),
+        Posts=("sentiment_score", "count"),
+    )

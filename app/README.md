@@ -1,6 +1,6 @@
 # SignalWA — AITAI Policy Intelligence & Sentiment Radar
 
-Modular Streamlit app for aggregating verified news, academic repositories, and trust-weighted social signals for Western Australian policymakers.
+Streamlit dashboard for exploring Australian AI news coverage and related social discussion.
 
 ## Setup
 
@@ -14,12 +14,21 @@ python -m pip install -r requirements.txt
 
 ## Run
 
-From the repository root with the virtual environment active, run these commands.
+From the repository root with the virtual environment active, run:
 
 ```bash
-cd app
-python -m streamlit run app.py
+python -m streamlit run app/app.py
 ```
+
+The dashboard reads the exports in `data/processed/`. For the synthetic data
+in `data/demo/`, launch it with:
+
+```bash
+python -m streamlit run app/app.py -- --demo
+```
+
+Generate the CSVs first with the [data workflow](../README.md#data-workflow)
+or [data demo](../README.md#run-the-data-demo).
 
 ## Project Structure
 
@@ -28,8 +37,8 @@ app/
 ├── app.py                      # Main Streamlit entry point & router
 ├── README.md
 ├── utils/
-│   ├── data_engine.py          # Mock ingestion & trust scoring
-│   ├── analytics.py            # Sentiment trends & takeaways
+│   ├── data_engine.py          # Cached CSV loading and topic sentiment
+│   ├── analytics.py            # Weekly coverage, discussion, and sentiment
 │   └── privacy.py              # PII scrubber (APP compliance)
 └── components/
     ├── header.py               # Branding header

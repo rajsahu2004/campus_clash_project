@@ -50,6 +50,50 @@ class InputTests(unittest.TestCase):
 
 
 class DemoIntegrationTests(unittest.TestCase):
+    def test_shared_demo_directory_passes_matches_to_sentiment_without_overwriting_inputs(self):
+        from sentiment_analysis_model import score_sentiment
+        from social_collection import collect_social
+        from topic_modeling import discover
+
+        with tempfile.TemporaryDirectory() as temp:
+            demo_dir = Path(temp)
+            inputs_dir = demo_dir / "inputs"
+            inputs_dir.mkdir()
+            news_input = inputs_dir / "news.csv"
+            posts_input = inputs_dir / "social_posts.csv"
+            news_input.write_text("Title,Article\nHospital triage,Nurses check the queue.\n", encoding="utf-8")
+            posts_input.write_text(
+                "post_id,platform,text,source\n001,Reddit,Triage was helpful,synthetic\n"
+                "002,Reddit,It rained all day,synthetic\n", encoding="utf-8"
+            )
+            original_inputs = {path: path.read_bytes() for path in (news_input, posts_input)}
+            topics = [{"topic_id": 7, "Topic": "Triage", "keywords": "triage",
+                       "Category": "Healthcare", "article_count": 1}]
+
+            def assign_topic(rows, *_):
+                return [{**rows[0], "Topic": json.dumps({"id": 7, "label": "Triage"})}], topics
+
+            with (patch.object(discover, "DEMO_DIR", demo_dir),
+                  patch.object(discover, "discover", side_effect=assign_topic)):
+                discover.main(["--demo"])
+            with (patch.object(collect_social, "DEMO_DIR", demo_dir),
+                  patch.object(sys, "argv", ["collect_social.py", "--demo"])):
+                collect_social.main()
+            with (patch.object(score_sentiment, "DEMO_DIR", demo_dir),
+                  patch.object(sys, "argv", ["score_sentiment.py", "--demo"]),
+                  patch.object(score_sentiment, "load_classifier"),
+                  patch.object(score_sentiment, "classify_sentiment", return_value=(["positive"], [0.9]))):
+                score_sentiment.main()
+
+            for path, original in original_inputs.items():
+                self.assertEqual(path.read_bytes(), original)
+            self.assertEqual({path.name for path in demo_dir.glob("*.csv")},
+                             {"news.csv", "topics.csv", "social_posts.csv", "social_posts_scored.csv"})
+            with (demo_dir / "social_posts_scored.csv").open(encoding="utf-8", newline="") as file:
+                row, = csv.DictReader(file)
+            self.assertEqual((row["topic_id"], row["text"], row["sentiment"]),
+                             ("7", "Triage was helpful", "positive"))
+
     def test_demo_discovery_and_social_handoff(self):
         with tempfile.TemporaryDirectory() as temp:
             d = Path(temp)

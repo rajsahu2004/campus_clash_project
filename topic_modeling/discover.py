@@ -11,7 +11,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_NEWS_CSV = ROOT / "data" / "raw" / "news.csv"
-DEMO = Path(__file__).with_name("example_news.csv")
+DEMO_DIR = ROOT / "data" / "demo"
 NEWS_COLUMNS = ["Title", "Article", "Timestamp", "url", "location", "source", "SourceCategories",
                 "Topic", "Category"]
 TOPIC_COLUMNS = ["topic_id", "Topic", "keywords", "Category", "article_count"]
@@ -165,16 +165,14 @@ def write_csv(path, columns, rows):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group()
-    source.add_argument("--demo", action="store_true", help="Use the bundled synthetic articles.")
+    source.add_argument("--demo", action="store_true", help="Read synthetic articles from data/demo/inputs/news.csv.")
     source.add_argument("--input", type=Path, help="Override the default Scrapy export at data/raw/news.csv.")
-    parser.add_argument("--output-dir", type=Path, help="Defaults to data/processed (demo uses its own subdirectory).")
+    parser.add_argument("--output-dir", type=Path, help="Defaults to data/processed, or data/demo in demo mode.")
     parser.add_argument("--min-topic-size", type=int, default=3)
     parser.add_argument("--embedding-model", help="Optional SentenceTransformer model name or local model directory.")
     args = parser.parse_args(argv)
-    output_dir = args.output_dir or ROOT / "data" / "processed"
-    if args.demo and args.output_dir is None:
-        output_dir /= "topic_demo"
-    input_path = DEMO if args.demo else (args.input or RAW_NEWS_CSV)
+    output_dir = args.output_dir or (DEMO_DIR if args.demo else ROOT / "data" / "processed")
+    input_path = DEMO_DIR / "inputs" / "news.csv" if args.demo else (args.input or RAW_NEWS_CSV)
     news_path, topics_path = output_dir / "news.csv", output_dir / "topics.csv"
     if input_path.resolve() in (news_path.resolve(), topics_path.resolve()):
         parser.error("The input must be separate from the output files. Set --output-dir.")

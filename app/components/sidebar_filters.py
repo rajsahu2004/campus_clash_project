@@ -1,6 +1,6 @@
 import streamlit as st
 
-def render_sidebar_filters():
+def render_sidebar_filters(news):
     """Render discovery filters in a single full-width row."""
     st.markdown("### 🔍 Discovery & Filters")
 
@@ -14,19 +14,20 @@ def render_sidebar_filters():
     with c2:
         state_region = st.selectbox(
             "State / Region",
-            ["All Regions", "Western Australia", "New South Wales", "Victoria", "Queensland"],
+            ["All Regions", *sorted({region.strip() for state in news["state"]
+                                     for region in state.split(",") if region.strip()})],
         )
     with c3:
         industry = st.selectbox(
             "Industry Focus",
-            ["All Industries", "Healthcare", "Mining", "Software", "Academics", "Sales"],
+            ["All Industries", *sorted(news["industry"].unique())],
         )
     with c4:
         sort_by = st.selectbox(
             "Sort & Filter By",
             [
                 "Most Recent",
-                "Highest Popularity (Datapoints)",
+                "Most Social Matches",
                 "Sentiment (Positive First)",
                 "Sentiment (Negative First)",
             ],
@@ -34,13 +35,9 @@ def render_sidebar_filters():
     with c5:
         sentiment_filter = st.multiselect(
             "Sentiment Filter",
-            ["Positive", "Neutral", "Negative"],
-            default=["Positive", "Neutral", "Negative"],
+            ["Positive", "Neutral", "Negative", "Unscored"],
         )
 
-    st.caption(
-        "🛡️ Multi-Layered Trust Scoring Active — Bot filtering · Cross-verification · PII Scrubbing (APP compliant)"
-    )
     st.markdown("---")
 
     return {

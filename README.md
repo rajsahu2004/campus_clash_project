@@ -1,7 +1,7 @@
 # campus_clash_project
 
 SignalWA is a Streamlit dashboard for exploring Western Australian AI policy
-topics. The dashboard in `app/` currently uses mock data. The Scrapy project in
+topics using CSV exports from the data workflow. The Scrapy project in
 `scraper/newscraper/` collects articles from ABC News and The Sydney Morning Herald.
 
 See the [dashboard README](app/README.md) for the app structure.
@@ -30,8 +30,14 @@ python -m pip install -r requirements.txt
 From the repository root with the virtual environment active:
 
 ```bash
-cd app
-python -m streamlit run app.py
+python -m streamlit run app/app.py
+```
+
+The dashboard reads `data/processed/` by default. To use the synthetic exports
+from the [data demo](#run-the-data-demo), pass `--demo` after Streamlit's `--`:
+
+```bash
+python -m streamlit run app/app.py -- --demo
 ```
 
 Open the local URL printed by Streamlit, usually http://localhost:8501.
@@ -71,5 +77,21 @@ and `sentiment_confidence`. Processed CSVs can be committed to Git.
 
 The default sentiment model downloads its weights on the first scoring run.
 See the [social collection README](social_collection/README.md) for live API
-credentials, the [topic discovery README](topic_modeling/README.md) for a
-synthetic demo, and [AGENTS.md](AGENTS.md) for field mappings.
+credentials and [AGENTS.md](AGENTS.md) for field mappings.
+
+## Run the data demo
+
+Install `requirements-models.txt`, then run these commands from the repository root.
+
+```bash
+python -m topic_modeling.discover --demo
+python social_collection/collect_social.py --demo
+python sentiment_analysis_model/score_sentiment.py --demo
+```
+
+The demo reads its synthetic news and post inputs from `data/demo/inputs/`.
+It writes `news.csv`, `topics.csv`, `social_posts.csv`, and
+`social_posts_scored.csv` directly in `data/demo/`, using the same filenames
+and columns as `data/processed/`. Run the three commands in order to refresh
+the exports after editing either input. The sentiment model's first download
+requires internet access.
