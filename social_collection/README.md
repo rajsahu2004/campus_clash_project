@@ -26,14 +26,21 @@ post library instead of the Reddit / X APIs, so the pipeline runs end to end wit
 From the repository root, with the virtual environment active:
 
 ```bash
-# Using a topics table
-python social_collection/collect_social.py --topics social_collection/example_topics.csv
-
-# Using the news export with BERTopic results in the Topic column
-python social_collection/collect_social.py --news data/processed/news.csv
+python -m topic_modeling.discover --input data/raw/news.csv
+python social_collection/collect_social.py --source live
 ```
 
-Output: `data/processed/social_posts.csv` (ignored by Git, as in AGENTS.md).
+Collection reads `data/processed/topics.csv` and uses its labels, topic IDs,
+and keywords to write `data/processed/social_posts.csv`. Processed exports
+can be committed to Git. Re-run collection after each topic-model fit to keep
+the topic IDs aligned.
+
+For a local demo, generate demo topics and search the synthetic post library.
+
+```bash
+python -m topic_modeling.discover --demo
+python social_collection/collect_social.py --processed-dir data/processed/topic_demo --source local
+```
 
 Live options for the pilot (same output format, `source` becomes `reddit_api` or `x_api`):
 
@@ -43,16 +50,13 @@ Live options for the pilot (same output format, `source` becomes `reddit_api` or
 | `--source x` | X | Paid X API access: `X_BEARER_TOKEN`. Recent search covers the last 7 days only |
 | `--source live` | Both | Both of the above |
 
-```bash
-python social_collection/collect_social.py --news data/processed/news.csv --source live
-```
-Put the keys in a `.env` file or environment variables. `.env` is already ignored by Git, so keys are never uploaded.
+Set the keys as environment variables in the terminal that runs the collector.
 
 ## Input: what the script needs from the topic step
 
 Either format works.
 
-**A. Topics table** (`--topics`)
+**A. Topics table** (default, or `--topics` for a specific file)
 
 | topic_id | Topic | keywords |
 |---|---|---|

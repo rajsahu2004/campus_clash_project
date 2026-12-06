@@ -18,6 +18,7 @@ dist/
 .coverage
 .coverage.*
 htmlcov/
+app/utils/__pycache__/*
 
 # Local configuration and Scrapy runtime files
 .env

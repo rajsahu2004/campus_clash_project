@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from collections import Counter
 from pathlib import Path
+from unittest.mock import patch
 
 from topic_modeling.discover import ROOT, category_for, load_news
 
@@ -73,6 +74,13 @@ class DemoIntegrationTests(unittest.TestCase):
 
             if not (ROOT / "social_collection" / "collect_social.py").is_file():
                 self.fail("Expected the team's social_collection script in the repository")
+            result = subprocess.run(
+                [sys.executable, "social_collection/collect_social.py", "--processed-dir", temp],
+                cwd=ROOT, text=True, capture_output=True,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            with (d / "social_posts.csv").open(encoding="utf-8", newline="") as file:
+                default_matches = list(csv.DictReader(file))
             for flag, input_name in (("--news", "news.csv"), ("--topics", "topics.csv")):
                 output = d / f"social-{input_name}"
                 result = subprocess.run(
@@ -83,10 +91,32 @@ class DemoIntegrationTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr)
                 with output.open(encoding="utf-8", newline="") as file:
                     matches = list(csv.DictReader(file))
+                self.assertCountEqual(matches, default_matches)
                 self.assertGreater(len(matches), 0)
                 self.assertEqual({row["topic_id"] for row in matches},
                                  {row["topic_id"] for row in topics})
                 self.assertTrue(all(row["source"] == "synthetic" for row in matches))
+
+    def test_empty_default_topics_replace_previous_export_without_live_search(self):
+        from social_collection import collect_social
+
+        with tempfile.TemporaryDirectory() as temp:
+            processed = Path(temp)
+            output = processed / "social_posts.csv"
+            output.write_text("stale export\n", encoding="utf-8")
+            (processed / "topics.csv").write_text("topic_id,Topic,keywords\n", encoding="utf-8")
+            with (patch.object(collect_social, "PROCESSED_DIR", processed),
+                  patch.object(sys, "argv", ["collect_social.py", "--source", "live"]),
+                  patch.object(collect_social, "search_reddit") as reddit,
+                  patch.object(collect_social, "search_x") as x):
+                collect_social.main()
+
+            reddit.assert_not_called()
+            x.assert_not_called()
+            with output.open(encoding="utf-8", newline="") as file:
+                reader = csv.DictReader(file)
+                self.assertEqual(reader.fieldnames, collect_social.OUTPUT_COLUMNS)
+                self.assertEqual(list(reader), [])
 
 
 if __name__ == "__main__":

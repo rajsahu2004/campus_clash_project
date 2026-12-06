@@ -1,7 +1,7 @@
 """Step 3 of the SignalWA pipeline: collect social posts for each news topic.
 
-Input  : topics from the BERTopic step (Gonzalo), either
-         --topics  CSV with columns topic_id, Topic, keywords   (keywords comma-separated), or
+Input  : data/processed/topics.csv from topic discovery by default.
+         --topics  overrides it with another topic_id, Topic, keywords CSV, or
          --news    news CSV whose Topic column holds a JSON object
                    {"id": ..., "label": ..., "keywords": [...]}  (as in AGENTS.md)
 Search : --source local  searches social_pool.csv (synthetic, default for the demo)
@@ -11,8 +11,8 @@ Search : --source local  searches social_pool.csv (synthetic, default for the de
 Output : data/processed/social_posts.csv, one row per (post, matched topic)
 
 Run from the repository root:
+    python social_collection/collect_social.py --source live
     python social_collection/collect_social.py --topics social_collection/example_topics.csv
-    python social_collection/collect_social.py --news data/processed/news.csv
 """
 import argparse, hashlib, json, os, re, sys
 from pathlib import Path
@@ -20,6 +20,7 @@ import pandas as pd
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
+PROCESSED_DIR = ROOT / "data" / "processed"
 
 # Same PII rules as the dashboard, if available
 sys.path.insert(0, str(ROOT / "app"))
@@ -51,19 +52,28 @@ STATE_OF = {  # region -> state, for live data
 # ---------------------------------------------------------------- inputs
 def load_topics(topics_csv=None, news_csv=None):
     """Return a DataFrame with topic_id, Topic, keywords (list)."""
+    columns = ["topic_id", "Topic", "keywords"]
     if topics_csv:
-        t = pd.read_csv(topics_csv)
-        t["keywords"] = t["keywords"].fillna("").map(lambda s: [k.strip() for k in str(s).split(",") if k.strip()])
+        t = pd.read_csv(topics_csv, dtype={"topic_id": str, "keywords": str})
+        missing = set(columns) - set(t.columns)
+        if missing:
+            raise ValueError(f"{topics_csv} is missing topic columns: {', '.join(sorted(missing))}.")
+        t = t.loc[t["topic_id"].notna(), columns].copy()
+        t["topic_id"] = t["topic_id"].str.strip()
+        t = t.loc[~t["topic_id"].isin(["", "-1"])].copy()
+        t["keywords"] = t["keywords"].fillna("").str.split(",")
     else:
         news = pd.read_csv(news_csv)
         if "Topic" not in news.columns:
-            sys.exit(f"{news_csv} has no Topic column yet. Run the BERTopic step first, "
-                     "or pass a topics table with --topics.")
+            raise ValueError(f"{news_csv} has no Topic column yet. Run topic discovery first, "
+                             "or pass a topics table with --topics.")
         recs = {}
         for raw in news["Topic"].dropna():
             try:
                 obj = json.loads(raw) if isinstance(raw, str) else raw
             except json.JSONDecodeError:
+                continue
+            if not isinstance(obj, dict):
                 continue
             tid = obj.get("id", obj.get("topic_id"))
             if tid is None or str(tid) == "-1":      # BERTopic outliers have id -1
@@ -71,9 +81,11 @@ def load_topics(topics_csv=None, news_csv=None):
             label = obj.get("label", obj.get("name", str(tid)))
             kws = obj.get("keywords") or re.findall(r"[A-Za-z][A-Za-z-]+", label)
             recs[tid] = dict(topic_id=tid, Topic=label, keywords=list(kws))
-        t = pd.DataFrame(recs.values())
-    t["keywords"] = t["keywords"].map(lambda ks: [k for k in ks if k.lower() not in GENERIC])
-    return t
+        t = pd.DataFrame(recs.values(), columns=columns)
+    t["keywords"] = t["keywords"].map(
+        lambda terms: [word for term in terms if (word := term.strip()) and word.lower() not in GENERIC]
+    )
+    return t.loc[t["keywords"].map(bool)]
 
 
 # ---------------------------------------------------------------- matching
@@ -153,21 +165,35 @@ def search_x(topics, per_query=50):
 
 # ---------------------------------------------------------------- main
 def main():
-    ap = argparse.ArgumentParser()
-    src = ap.add_mutually_exclusive_group(required=True)
-    src.add_argument("--topics", help="CSV with topic_id, Topic, keywords")
-    src.add_argument("--news", help="news CSV with Topic JSON objects")
+    ap = argparse.ArgumentParser(description="Search social posts for discovered news topics.")
+    src = ap.add_mutually_exclusive_group()
+    src.add_argument("--topics", type=Path, help="Use a custom topic CSV (default: data/processed/topics.csv).")
+    src.add_argument("--news", type=Path, help="Use a news CSV with Topic JSON objects.")
+    src.add_argument("--processed-dir", type=Path, help="Read topics.csv and write social_posts.csv in this directory.")
     ap.add_argument("--source", choices=["local", "reddit", "x", "live"], default="local")
     ap.add_argument("--pool", default=str(HERE / "social_pool.csv"))
-    ap.add_argument("--out", default=str(ROOT / "data" / "processed" / "social_posts.csv"))
+    ap.add_argument("--out", type=Path, help="Override the social_posts.csv output path.")
     ap.add_argument("--min-matches", type=int, default=1)
     a = ap.parse_args()
 
-    topics = load_topics(a.topics, a.news)
+    processed_dir = a.processed_dir or PROCESSED_DIR
+    topics_csv = a.topics or (processed_dir / "topics.csv" if a.news is None else None)
+    input_path = a.news or topics_csv
+    output_path = a.out or processed_dir / "social_posts.csv"
+    if output_path.resolve() == input_path.resolve():
+        ap.error("The social output must be separate from the topic or news input.")
+    try:
+        topics = load_topics(topics_csv, a.news)
+    except FileNotFoundError:
+        ap.error(f"Topic input not found: {input_path}. Run "
+                 "python -m topic_modeling.discover --input data/raw/news.csv first.")
+    except (OSError, ValueError) as exc:
+        ap.error(str(exc))
     print(f"{len(topics)} topics loaded")
     if topics.empty:
-        sys.exit("No topics with an ID found. Nothing to search.")
-    if a.source == "local":
+        print("No topics with usable keywords. Writing an empty export.")
+        posts = pd.DataFrame()
+    elif a.source == "local":
         posts = search_local(a.pool)
     elif a.source == "reddit":
         posts = search_reddit(topics)
@@ -177,12 +203,12 @@ def main():
         posts = pd.concat([search_reddit(topics), search_x(topics)], ignore_index=True)
     result = match_posts(posts, topics, a.min_matches)
 
-    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
-    result.to_csv(a.out, index=False)
-    counts = result.groupby("Topic").size() if not result.empty else pd.Series(dtype=int)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    result.to_csv(output_path, index=False)
+    counts = result.groupby("topic_id").size()
     for _, t in topics.iterrows():
-        print(f"  {t['topic_id']:>4}  {counts.get(t['Topic'], 0):>4} posts  {t['Topic']}")
-    print(f"Saved {len(result)} rows to {a.out}")
+        print(f"  {t['topic_id']:>4}  {counts.get(t['topic_id'], 0):>4} posts  {t['Topic']}")
+    print(f"Saved {len(result)} rows to {output_path}")
 
 
 if __name__ == "__main__":

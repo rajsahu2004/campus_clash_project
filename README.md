@@ -1,9 +1,8 @@
 # campus_clash_project
 
 SignalWA is a Streamlit dashboard for exploring Western Australian AI policy
-topics. The dashboard in `app/` currently uses mock data, and the news
-scraper (ABC and SMH) runs as a separate Scrapy project in
-`scraper/newscraper/`.
+topics. The dashboard in `app/` currently uses mock data, and the ABC News
+scraper runs as a separate Scrapy project in `scraper/newscraper/`.
 
 See the [dashboard README](app/README.md) for the app structure.
 
@@ -39,25 +38,33 @@ Open the local URL printed by Streamlit, usually http://localhost:8501.
 ## Run the news scraper
 
 In a separate terminal, activate the virtual environment and start from the
-repository root. The spider exports a small sample of relevant Australian AI
-news items from ABC and SMH.
+repository root. The spider exports a small sample of relevant ABC News items.
 
 ```bash
+mkdir -p data/raw
 cd scraper/newscraper
-python -m scrapy crawl newscraper
+python -m scrapy crawl newscraper -O ../../data/raw/news.csv
 ```
 
-The output is `scraper/newscraper/news.csv`, which `.gitignore` excludes from
-Git. Each run overwrites that file.
+The output is `data/raw/news.csv`, which the root `.gitignore` excludes from
+Git. The `-O` flag replaces a previous export at that path.
 
 ## Data workflow
 
-The planned pipeline is news collection, BERTopic topic discovery, social
-collection using topic keywords, and sentiment scoring on the matched posts.
-See [AGENTS.md](AGENTS.md) for field mappings and how the dashboard will use the
-processed exports.
+After exporting `data/raw/news.csv`, run these commands from the repository root
+with the virtual environment active.
 
-## Run BERTopic topic discovery
+```bash
+python -m pip install -r topic_modeling/requirements-bertopic.txt
+python -m topic_modeling.discover --input data/raw/news.csv
+python social_collection/collect_social.py --source live
+```
 
-For the optional batch step, including a synthetic demo and the handoff to
-social collection, see [SignalWA topic discovery](topic_modeling/README.md).
+Topic discovery writes `data/processed/news.csv` and `data/processed/topics.csv`.
+Social collection reads the topic IDs and keywords from `topics.csv` and writes
+`data/processed/social_posts.csv` for sentiment scoring. Processed CSVs can be
+committed to Git.
+
+See the [social collection README](social_collection/README.md) for live API
+credentials, the [topic discovery README](topic_modeling/README.md) for a
+synthetic demo, and [AGENTS.md](AGENTS.md) for field mappings.

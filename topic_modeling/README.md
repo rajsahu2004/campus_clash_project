@@ -8,13 +8,13 @@ collection. It does not scrape anything or run a model on a Streamlit page load.
 From the repository root, in the same Python environment as the app:
 
 ```bash
-python -m pip install -r topic_modeling/requirements.txt
+python -m pip install -r topic_modeling/requirements-bertopic.txt
 python -m topic_modeling.discover --demo
-python social_collection/collect_social.py --news data/processed/topic_demo/news.csv --source local --out data/processed/topic_demo/social_posts.csv
+python social_collection/collect_social.py --processed-dir data/processed/topic_demo --source local
 ```
 
 The demo uses 24 fictional WA-shaped headlines and descriptions, not published
-news or evidence of public opinion. Its files go in the ignored
+news or evidence of public opinion. Its files go in the
 `data/processed/topic_demo/` directory, separate from the normal pipeline.
 
 To avoid a large GPU installation on a CPU-only Linux host, first install CPU
@@ -27,8 +27,11 @@ language-model weights or need API credentials.
 
 ```bash
 python -m topic_modeling.discover --input data/raw/news.csv
-python social_collection/collect_social.py --news data/processed/news.csv --source local
+python social_collection/collect_social.py --source live
 ```
+
+Set the API credentials listed in the [social collection README](../social_collection/README.md)
+before running live collection.
 
 - **news.csv** maps scraper headings to `Title`, `Article` and `Timestamp`, preserves
   source categories separately, and includes `Topic` JSON with `id`, `label`,
@@ -37,10 +40,12 @@ python social_collection/collect_social.py --news data/processed/news.csv --sour
   the row with the longest description; when a URL is absent, exact repeated
   title/text pairs are deduplicated.
 - **topics.csv** includes labels, keywords, suggested categories and article
-  counts, and also works with the social collector's `--topics` flag.
+  counts. Social collection reads it by default and writes `social_posts.csv`
+  alongside it. Use `--output-dir` for discovery and `--processed-dir` for
+  social collection to run both steps in a different directory.
 - Topic IDs belong to one fitting run. Regenerate downstream outputs after a
   fresh fit. Unassigned articles use topic ID `-1` and are not social queries;
-  when all articles are unassigned, do not run social collection for that batch.
+  an empty topic export produces an empty social export.
 
 ## What the model does
 
