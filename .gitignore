@@ -7,6 +7,7 @@ virtualenv/
 
 # Python bytecode, build output, and tooling caches
 __pycache__/
+*/__pycache__
 app/components/__pycache__/
 app/utils/__pycache__/
 *.py[cod]
