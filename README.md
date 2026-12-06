@@ -8,7 +8,8 @@ See the [dashboard README](app/README.md) for the app structure.
 
 ## Set up locally
 
-Run these commands from the repository root with Python 3 installed.
+To set up the dashboard, run these commands from the repository root with
+Python 3 installed.
 
 ```bash
 python3 -m venv .venv
@@ -37,10 +38,11 @@ Open the local URL printed by Streamlit, usually http://localhost:8501.
 
 ## Run the news scraper
 
-From the repository root with the virtual environment active, run the scraper
-and return to the root for the next step.
+From the repository root with the virtual environment active, install the
+batch workflow dependencies, run the scraper, and return to the root.
 
 ```bash
+python -m pip install -r requirements-models.txt
 cd scraper/newscraper
 python -m scrapy crawl newscraper
 cd ../..
@@ -51,20 +53,21 @@ path. Git ignores this raw CSV.
 
 ## Data workflow
 
-After exporting `data/raw/news.csv`, run these commands from the repository root
-with the virtual environment active.
+After installing `requirements-models.txt` and exporting `data/raw/news.csv`,
+run these commands from the repository root with the virtual environment active.
 
 ```bash
-python -m pip install -r topic_modeling/requirements-bertopic.txt
 python -m topic_modeling.discover
 python social_collection/collect_social.py --source live
+python sentiment_analysis_model/score_sentiment.py
 ```
 
 Topic discovery reads `data/raw/news.csv` by default and writes
 `data/processed/news.csv` and `data/processed/topics.csv`.
 Social collection reads the topic IDs and keywords from `topics.csv` and writes
-`data/processed/social_posts.csv` for sentiment scoring. Processed CSVs can be
-committed to Git.
+`data/processed/social_posts.csv`. Sentiment analysis reads that export and writes
+`data/processed/social_posts_scored.csv` with two additional fields, `sentiment`
+and `sentiment_confidence`. Processed CSVs can be committed to Git.
 
 See the [social collection README](social_collection/README.md) for live API
 credentials, the [topic discovery README](topic_modeling/README.md) for a

@@ -26,6 +26,7 @@ post library instead of the Reddit / X APIs, so the pipeline runs end to end wit
 From the repository root, with the virtual environment active:
 
 ```bash
+python -m pip install -r requirements-models.txt
 python -m topic_modeling.discover
 python social_collection/collect_social.py --source live
 ```
@@ -33,20 +34,22 @@ python social_collection/collect_social.py --source live
 Collection reads `data/processed/topics.csv` and uses its labels, topic IDs,
 and keywords to write `data/processed/social_posts.csv`. Processed exports
 can be committed to Git. Re-run collection after each topic-model fit to keep
-the topic IDs aligned.
+the topic IDs aligned. Run `python sentiment_analysis_model/score_sentiment.py`
+from the repository root to score the export.
 
 For a local demo, generate demo topics and search the synthetic post library.
 
 ```bash
 python -m topic_modeling.discover --demo
 python social_collection/collect_social.py --processed-dir data/processed/topic_demo --source local
+python sentiment_analysis_model/score_sentiment.py --processed-dir data/processed/topic_demo
 ```
 
 Live options for the pilot (same output format, `source` becomes `reddit_api` or `x_api`):
 
 | Option | Platform | Needs |
 |---|---|---|
-| `--source reddit` | Reddit | Free Reddit API app: `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT`, and `pip install praw` |
+| `--source reddit` | Reddit | Reddit API app: `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT` |
 | `--source x` | X | Paid X API access: `X_BEARER_TOKEN`. Recent search covers the last 7 days only |
 | `--source live` | Both | Both of the above |
 
@@ -73,8 +76,8 @@ Either format works.
 
 ## Output: `social_posts.csv`
 
-The first six columns are the same as `sentiment_analysis_model/example_posts.csv`,
-so the sentiment notebook runs on this file without changes.
+All 12 columns match `sentiment_analysis_model/example_posts.csv`. The scorer
+uses `text` and carries the other fields through to the scored export.
 
 | Field | Type | Meaning |
 |---|---|---|
@@ -89,7 +92,7 @@ so the sentiment notebook runs on this file without changes.
 | matched_keywords | string | Keywords that matched, so each match can be checked |
 | timestamp | datetime (UTC) | When the post was made. Convert to Perth time for weekly charts |
 | post_id | string | Unique ID per platform. Used to remove duplicates |
-| source | string | `synthetic` for the demo, `reddit_api` for live data |
+| source | string | `synthetic` for the demo, `reddit_api` or `x_api` for live data |
 
 One post can match more than one topic. It then appears once per topic.
 

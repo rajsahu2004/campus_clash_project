@@ -5,10 +5,10 @@ collection. It does not scrape anything or run a model on a Streamlit page load.
 
 ## Run the demo
 
-From the repository root, in the same Python environment as the app:
+From the repository root, with the virtual environment active:
 
 ```bash
-python -m pip install -r topic_modeling/requirements-bertopic.txt
+python -m pip install -r requirements-models.txt
 python -m topic_modeling.discover --demo
 python social_collection/collect_social.py --processed-dir data/processed/topic_demo --source local
 ```
@@ -20,7 +20,7 @@ news or evidence of public opinion. Its files go in the
 To avoid a large GPU installation on a CPU-only Linux host, first install CPU
 PyTorch in a fresh environment with
 `python -m pip install torch --index-url https://download.pytorch.org/whl/cpu`,
-then install the topic requirements. The default demo does not download
+then install `requirements-models.txt`. The default topic demo does not download
 language-model weights or need API credentials.
 
 ## Run on a news export

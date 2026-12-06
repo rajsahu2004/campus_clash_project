@@ -1,0 +1,16 @@
+# News scraping
+scrapy
+
+# Topic discovery
+bertopic==0.17.4
+scikit-learn>=1.4,<2
+
+# Social collection
+pandas>=2.0.0
+praw
+requests
+
+# Sentiment analysis
+torch>=2.0.0
+transformers>=4.40.0
+accelerate>=0.27.0

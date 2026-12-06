@@ -29,18 +29,19 @@ plain Scrapy.
 | `newscraper/items.py` | Output schema: `Title`, `Article`, `Timestamp`, `url`, `location`, `Topic` |
 | `newscraper/spiders/newscraper.py` | Multi-source spider (ABC, SMH) |
 | `newscraper/pipelines.py` | Placeholder pipeline (items pass through unchanged) |
-| `news.csv` | Generated export (not committed) |
+| `data/raw/news.csv` | Generated export relative to the repository root (not committed) |
 
 ## How to run
 
 From the repository root, with the virtual environment active:
 
 ```bash
+python -m pip install -r requirements-models.txt
 cd scraper/newscraper
 python -m scrapy crawl newscraper
 ```
 
-Output: `scraper/newscraper/news.csv` (overwritten on each run; ignored by Git).
+Each run replaces `data/raw/news.csv`, which Git ignores.
 
 Useful options:
 
@@ -55,12 +56,6 @@ python -m scrapy crawl newscraper -a limit=25
 
 # One outlet only
 python -m scrapy crawl newscraper -a sources=smh -a limit=10
-```
-
-Install Scrapy if it is missing from the root environment:
-
-```bash
-python -m pip install scrapy
 ```
 
 ## Output: `news.csv`

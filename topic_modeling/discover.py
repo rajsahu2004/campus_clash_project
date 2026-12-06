@@ -106,7 +106,7 @@ def discover(rows, min_topic_size=3, embedding_model=None):
         from sklearn.feature_extraction.text import ENGLISH_STOP_WORDS, CountVectorizer, TfidfVectorizer
         from sklearn.preprocessing import normalize
     except ImportError as exc:
-        raise ValueError("Topic dependencies are missing. Install topic_modeling/requirements-bertopic.txt.") from exc
+        raise ValueError("Topic dependencies are missing. Install requirements-models.txt from the repository root.") from exc
 
     stop_words = sorted(set(ENGLISH_STOP_WORDS) | GENERIC)
     vectorizer = CountVectorizer(stop_words=stop_words)
