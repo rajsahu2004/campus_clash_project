@@ -46,4 +46,3 @@ app/
     ├── intro_page.py           # Topic feed
     └── topic_analytics.py      # Detailed analytics dashboard
 ```
-hdhg
