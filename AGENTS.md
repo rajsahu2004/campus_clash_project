@@ -10,10 +10,6 @@
 
 ## Data workflow
 
-1. **Collect news.** Run the ABC spider and save the raw export under `data/raw/`.
-   The spider exports `url`, `published`, `title`, `description`, and
-   `categories` among its fields. It reads the full article body for filtering
-   and does not export that body yet.
 2. **Prepare news and discover topics.** Deduplicate by canonical article URL,
    parse publication timestamps, and sort chronologically. Map `title` to
    `Title`, `published` to `Timestamp`, and `description` to `Article` until

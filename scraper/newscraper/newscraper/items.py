@@ -8,5 +8,5 @@ class NewscraperItem(scrapy.Item):
     Article = scrapy.Field()
     Timestamp = scrapy.Field()
     url = scrapy.Field()
-    location = scrapy.Field()  # Australian state/territory, or "Australia"
+    location = scrapy.Field()  # state/territory, "Australia", or "Global"
     Topic = scrapy.Field()  # null until AI populates it
