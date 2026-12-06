@@ -1,6 +1,6 @@
 # SignalWA topic discovery
 
-This is the batch topic-discovery step between the ABC scraper and social
+This is the batch topic-discovery step between the news scraper and social
 collection. It does not scrape anything or run a model on a Streamlit page load.
 
 ## Run the demo
@@ -25,20 +25,25 @@ language-model weights or need API credentials.
 
 ## Run on a news export
 
+Run the [news scraper](../README.md#run-the-news-scraper) to create
+`data/raw/news.csv`, then run these commands from the repository root.
+
 ```bash
-python -m topic_modeling.discover --input data/raw/news.csv
+python -m topic_modeling.discover
 python social_collection/collect_social.py --source live
 ```
+
+Use `--input path/to/news.csv` to model a different export.
 
 Set the API credentials listed in the [social collection README](../social_collection/README.md)
 before running live collection.
 
-- **news.csv** maps scraper headings to `Title`, `Article` and `Timestamp`, preserves
-  source categories separately, and includes `Topic` JSON with `id`, `label`,
-  `keywords`, and `category`. The timestamp is UTC (naive inputs are treated as
-  UTC; invalid or missing timestamps stay blank). Duplicate canonical URLs keep
-  the row with the longest description; when a URL is absent, exact repeated
-  title/text pairs are deduplicated.
+- **news.csv** carries over the scraper's `Title`, `Article`, and `location`,
+  normalizes `Timestamp` to UTC, and adds `Topic` JSON with `id`, `label`,
+  `keywords`, and `category`. Older exports can supply `description` as the
+  article text and `published` as the timestamp. Invalid or missing timestamps
+  stay blank. Duplicate canonical URLs keep the row with the longest article
+  text. When a URL is absent, exact repeated title/text pairs are deduplicated.
 - **topics.csv** includes labels, keywords, suggested categories and article
   counts. Social collection reads it by default and writes `social_posts.csv`
   alongside it. Use `--output-dir` for discovery and `--processed-dir` for

@@ -26,7 +26,7 @@ post library instead of the Reddit / X APIs, so the pipeline runs end to end wit
 From the repository root, with the virtual environment active:
 
 ```bash
-python -m topic_modeling.discover --input data/raw/news.csv
+python -m topic_modeling.discover
 python social_collection/collect_social.py --source live
 ```
 

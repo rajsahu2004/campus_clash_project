@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 
+from pathlib import Path
+
 BOT_NAME = 'newscraper'
 
 SPIDER_MODULES = ['newscraper.spiders']
@@ -19,9 +21,10 @@ DOWNLOAD_MAXSIZE = 0
 DOWNLOAD_WARNSIZE = 0
 RESPONSE_MAX_ACTIVE_SIZE = 50_000_000
 
-# Default export: CSV next to scrapy.cfg (scraper/newscraper/news.csv).
+# Default input for topic discovery, relative to the repository root.
+RAW_NEWS_CSV = Path(__file__).resolve().parents[3] / "data" / "raw" / "news.csv"
 FEEDS = {
-    "news.csv": {
+    RAW_NEWS_CSV.as_uri(): {
         "format": "csv",
         "overwrite": True,
         "encoding": "utf-8",

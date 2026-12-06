@@ -1,8 +1,8 @@
 # campus_clash_project
 
 SignalWA is a Streamlit dashboard for exploring Western Australian AI policy
-topics. The dashboard in `app/` currently uses mock data, and the ABC News
-scraper runs as a separate Scrapy project in `scraper/newscraper/`.
+topics. The dashboard in `app/` currently uses mock data. The Scrapy project in
+`scraper/newscraper/` collects articles from ABC News and The Sydney Morning Herald.
 
 See the [dashboard README](app/README.md) for the app structure.
 
@@ -37,17 +37,17 @@ Open the local URL printed by Streamlit, usually http://localhost:8501.
 
 ## Run the news scraper
 
-In a separate terminal, activate the virtual environment and start from the
-repository root. The spider exports a small sample of relevant ABC News items.
+From the repository root with the virtual environment active, run the scraper
+and return to the root for the next step.
 
 ```bash
-mkdir -p data/raw
 cd scraper/newscraper
-python -m scrapy crawl newscraper -O ../../data/raw/news.csv
+python -m scrapy crawl newscraper
+cd ../..
 ```
 
-The output is `data/raw/news.csv`, which the root `.gitignore` excludes from
-Git. The `-O` flag replaces a previous export at that path.
+Each crawl writes `data/raw/news.csv` and replaces the previous export at that
+path. Git ignores this raw CSV.
 
 ## Data workflow
 
@@ -56,11 +56,12 @@ with the virtual environment active.
 
 ```bash
 python -m pip install -r topic_modeling/requirements-bertopic.txt
-python -m topic_modeling.discover --input data/raw/news.csv
+python -m topic_modeling.discover
 python social_collection/collect_social.py --source live
 ```
 
-Topic discovery writes `data/processed/news.csv` and `data/processed/topics.csv`.
+Topic discovery reads `data/raw/news.csv` by default and writes
+`data/processed/news.csv` and `data/processed/topics.csv`.
 Social collection reads the topic IDs and keywords from `topics.csv` and writes
 `data/processed/social_posts.csv` for sentiment scoring. Processed CSVs can be
 committed to Git.

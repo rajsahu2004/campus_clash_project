@@ -186,7 +186,7 @@ def main():
         topics = load_topics(topics_csv, a.news)
     except FileNotFoundError:
         ap.error(f"Topic input not found: {input_path}. Run "
-                 "python -m topic_modeling.discover --input data/raw/news.csv first.")
+                 "python -m topic_modeling.discover first.")
     except (OSError, ValueError) as exc:
         ap.error(str(exc))
     print(f"{len(topics)} topics loaded")

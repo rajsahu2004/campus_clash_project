@@ -10,8 +10,9 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+RAW_NEWS_CSV = ROOT / "data" / "raw" / "news.csv"
 DEMO = Path(__file__).with_name("example_news.csv")
-NEWS_COLUMNS = ["Title", "Article", "Timestamp", "url", "source", "SourceCategories",
+NEWS_COLUMNS = ["Title", "Article", "Timestamp", "url", "location", "source", "SourceCategories",
                 "Topic", "Category"]
 TOPIC_COLUMNS = ["topic_id", "Topic", "keywords", "Category", "article_count"]
 GENERIC = {"ai", "artificial", "intelligence", "wa", "australia", "australian",
@@ -63,6 +64,8 @@ def load_news(path, synthetic=False):
     rows = {}
     with path.open(encoding="utf-8-sig", newline="") as file:
         reader = csv.DictReader(file)
+        if not reader.fieldnames:
+            raise ValueError(f"{path} is empty. Run the news scraper and check that it collected articles.")
         if not {"title", "description", "article"} & {
                 (name or "").strip().lower() for name in reader.fieldnames or []}:
             raise ValueError("CSV needs a title, description or Article column.")
@@ -77,7 +80,8 @@ def load_news(path, synthetic=False):
             key = (url,) if url else (title.casefold(), article.casefold())
             row = {"Title": title, "Article": article,
                    "Timestamp": timestamp_utc(values.get("timestamp") or values.get("published")),
-                   "url": url, "source": "synthetic" if synthetic else values.get("source", ""),
+                   "url": url, "location": values.get("location", ""),
+                   "source": "synthetic" if synthetic else values.get("source", ""),
                    "SourceCategories": values.get("sourcecategories") or values.get("categories", "")}
             if key not in rows or len(article) > len(rows[key]["Article"]):
                 rows[key] = row
@@ -160,9 +164,9 @@ def write_csv(path, columns, rows):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    source = parser.add_mutually_exclusive_group(required=True)
+    source = parser.add_mutually_exclusive_group()
     source.add_argument("--demo", action="store_true", help="Use the bundled synthetic articles.")
-    source.add_argument("--input", type=Path, help="An exported Scrapy news CSV.")
+    source.add_argument("--input", type=Path, help="Override the default Scrapy export at data/raw/news.csv.")
     parser.add_argument("--output-dir", type=Path, help="Defaults to data/processed (demo uses its own subdirectory).")
     parser.add_argument("--min-topic-size", type=int, default=3)
     parser.add_argument("--embedding-model", help="Optional SentenceTransformer model name or local model directory.")
@@ -170,10 +174,12 @@ def main(argv=None):
     output_dir = args.output_dir or ROOT / "data" / "processed"
     if args.demo and args.output_dir is None:
         output_dir /= "topic_demo"
-    input_path = DEMO if args.demo else args.input
+    input_path = DEMO if args.demo else (args.input or RAW_NEWS_CSV)
     news_path, topics_path = output_dir / "news.csv", output_dir / "topics.csv"
     if input_path.resolve() in (news_path.resolve(), topics_path.resolve()):
         parser.error("The input must be separate from the output files. Set --output-dir.")
+    if input_path == RAW_NEWS_CSV and not input_path.is_file():
+        parser.error(f"Scraper export not found at {input_path}. Run the news scraper first.")
     try:
         rows = load_news(input_path, synthetic=args.demo)
         news, topics = discover(rows, args.min_topic_size, args.embedding_model)

@@ -5,16 +5,17 @@
 - `app/` contains the Streamlit dashboard. The main page is rendered by
   `app/components/intro_page.py`. The app currently uses mock data from
   `app/utils/data_engine.py`.
-- `scraper/newscraper/` contains the Scrapy project and the working ABC News spider.
+- `scraper/newscraper/` contains the Scrapy project for ABC News and The Sydney Morning Herald.
 - See the root [README](README.md) for local setup commands.
 
 ## Data workflow
 
-2. **Prepare news and discover topics.** Deduplicate by canonical article URL,
-   parse publication timestamps, and sort chronologically. Map `title` to
-   `Title`, `published` to `Timestamp`, and `description` to `Article` until
-   full text is exported. Start `Topic` at null. Run BERTopic in a batch job on
-   the cleaned title and article text. Save each assignment as a JSON object
+1. **Collect news.** The `newscraper` spider writes `data/raw/news.csv` with
+   `Title`, `Article`, `Timestamp`, `url`, `location`, and a blank `Topic`.
+2. **Prepare news and discover topics.** Read `data/raw/news.csv` by default.
+   Deduplicate by canonical article URL, normalize publication timestamps to
+   UTC, and sort chronologically. Run BERTopic on the title and full article
+   text, and preserve the location in the processed news CSV. Save each assignment as a JSON object
    with a topic ID and readable label in `Topic`. Keep BERTopic's unassigned
    results separate from rows waiting to be processed. Topic discovery writes
    `data/processed/news.csv` and `data/processed/topics.csv`.
